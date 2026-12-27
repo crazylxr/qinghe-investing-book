@@ -1,6 +1,6 @@
 import { build } from "esbuild"
 import { basename, join } from "node:path"
-import { writeFile, copyFile } from "node:fs/promises"
+import { writeFile, copyFile, readFile } from "node:fs/promises"
 
 import { emitMathAssets } from "../../book-toolbar/dist/math-assets.js"
 import { emitIllustrations } from "../../book-toolbar/dist/illustrations.js"
@@ -11,6 +11,20 @@ export const BookPractice = () => ({
   name: "BookPractice",
   async *emit({ argv }, content) {
     yield await writeReaderIndex(argv.output, content)
+    // Derive the downloadable worksheet from the same source as the public appendix.
+    // Quartz rewrites .md links as pages. Use the long extension to keep this
+    // a direct file download even without JavaScript.
+    const template = join(argv.output, "static", "qinghe-research.markdown")
+    const source = await readFile(join(argv.directory, "appendix-e.md"), "utf8")
+    await writeFile(
+      template,
+      source
+        .replace(/^---\n[\s\S]*?\n---\n/, "")
+        .replace(/<nav class="book-pagination"[\s\S]*$/, "")
+        .replace(/\]\(\.\//g, "](https://qinghe.taoweng.site/")
+        .trim() + "\n",
+    )
+    yield template
     yield* emitIllustrations(argv.output, content)
     yield* emitMathAssets(argv.output)
     const iconLicense = join(argv.output, "static", "lucide-license.txt")

@@ -20,7 +20,16 @@ export function DecisionCard({
   log,
   onChange,
   review,
-}: { stage: string; review: () => void } & Choices) {
+  preface,
+  temporary,
+  firstVisit,
+}: {
+  stage: string
+  review: () => void
+  preface?: boolean
+  temporary?: boolean
+  firstVisit?: boolean
+} & Choices) {
   const current = log.find((d) => d.stage === stage)
   const previous = ordered(log)
     .filter((d) => stages.indexOf(d.stage) < stages.indexOf(stage))
@@ -68,6 +77,10 @@ export function DecisionCard({
           )}
         </>
       )}
+      {firstVisit && !current && (
+        <small class="decision-tip">可以凭直觉选，也可以直接开始读。</small>
+      )}
+      {preface && !editing && current?.reason && <p class="paper-quote">{current.reason}</p>}
       {current && !editing ? (
         <div class="decision-saved">
           <button onClick={review}>
@@ -109,8 +122,15 @@ export function DecisionCard({
             />
             <button onClick={() => edit(false)}>完成</button>
           </div>
-          <small role="status">选择和理由自动记在此浏览器，可在「手记」里回看。</small>
+          <small role="status">
+            {temporary
+              ? "记录只在当前页面有效，请及时导出手记。"
+              : "选择和理由自动记在此浏览器，可在「手记」里回看。"}
+          </small>
         </div>
+      )}
+      {preface && current && !editing && !temporary && (
+        <small>已记在此浏览器里，读到第十章时可以对照。</small>
       )}
       {!home && log.length > 0 && (
         <button class="review-link" onClick={review}>
@@ -118,6 +138,50 @@ export function DecisionCard({
         </button>
       )}
     </div>
+  )
+}
+
+// The home choice and the "piece of paper" in the preface are one record.
+// Chapter ten only looks back, it never overwrites a reader's first impression.
+export function PaperNote({
+  log,
+  onChange,
+  review,
+  preface,
+  temporary,
+}: Choices & { review: () => void; preface: boolean; temporary: boolean }) {
+  const first = log.find((d) => d.stage === "home")
+  if (!first && !preface) return null
+  return (
+    <aside class="decision-card paper-note" aria-label="读书前的判断">
+      <span class="reader-kicker">
+        <NotebookPen />
+        {preface ? "把这张纸留在手记里" : "翻回读书前的那张纸"}
+      </span>
+      {!preface && first?.reason && <p class="paper-quote">{first.reason}</p>}
+      {preface ? (
+        <>
+          {!first && (
+            <p>一年赚 15 万元，开价 80 万元，你接吗？可以先留个答案，第十章再回来对照。</p>
+          )}
+          <DecisionCard
+            stage="home"
+            log={log}
+            onChange={onChange}
+            review={review}
+            preface
+            temporary={temporary}
+          />
+        </>
+      ) : (
+        <>
+          <p>当时你选了「{first!.choice}」。现在，哪一笔账最影响你的判断？</p>
+          <button class="review-link" onClick={review}>
+            对照历次判断 <ChevronRight />
+          </button>
+        </>
+      )}
+    </aside>
   )
 }
 

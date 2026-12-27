@@ -103,6 +103,8 @@ export function Store() {
   )
   const change = a.afterInvestment - base.afterInvestment
   const margin = input.price - input.cost
+  const sameBase = (except?: keyof Shop) =>
+    (Object.keys(baseShop) as (keyof Shop)[]).every((k) => k === except || input[k] === baseShop[k])
   const comparison =
     Math.abs(change) < 0.005
       ? "与原店经营持平"
@@ -110,11 +112,25 @@ export function Store() {
   const note =
     a.afterInvestment < 0
       ? "资金缺口 " + fmt(-a.afterInvestment) + " 万元，需另查期初现金或融资。"
-      : comparison +
-        "。每单扣除原料和包装后" +
-        (margin >= 0 ? "剩 " : "亏 ") +
-        fmt(Math.abs(margin)) +
-        " 元。"
+      : sameBase()
+        ? "老板说赚 15 万元。算上店长工资、折旧和税等，净利润为 " +
+          fmt(a.net) +
+          " 万元，更新设备和补充周转金后还剩 " +
+          fmt(a.owner) +
+          " 万元。"
+        : sameBase("orders") && input.orders === 7.2
+          ? "一年少卖 8,000 单，房租和人工照付。留下的现金从 " +
+            fmt(base.afterInvestment) +
+            " 万元降到 " +
+            fmt(a.afterInvestment) +
+            " 万元。"
+          : sameBase("rent") && input.rent === 2
+            ? "每月多付 5,000 元房租，全年多付 6 万元。算上所得税的变化，" + comparison + "。"
+            : comparison +
+              "。每单扣除原料和包装后" +
+              (margin >= 0 ? "剩 " : "亏 ") +
+              fmt(Math.abs(margin)) +
+              " 元。"
   return (
     <>
       <div class="workspace">
@@ -171,6 +187,10 @@ export function Store() {
             <small>全年 · 万元</small>
           </div>
           <CashChart account={a} />
+          <p class="cash-steps">
+            净利润 {fmt(a.net)} ＋ 折旧 {fmt(a.depreciation)} − 新增周转金 {fmt(a.workingTotal)} −
+            设备支出 {fmt(a.capex)} ＝ <strong>{fmt(a.afterInvestment)} 万元</strong>
+          </p>
           <p class="insight">
             {input.expand ? (
               <>

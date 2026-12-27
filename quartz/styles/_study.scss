@@ -1,0 +1,463 @@
+@mixin styles {
+  .center > article {
+    .reading-fold {
+      margin: 16px 0 26px;
+      color: var(--ink);
+      background: #f3f6ee;
+      border: 1px solid #d5dfcf;
+      border-radius: 8px;
+      font-size: 0.96em;
+      overflow-wrap: anywhere;
+      > summary {
+        padding: 11px 15px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        min-height: 48px;
+        box-sizing: border-box;
+        font: 600 15px/1.6 var(--book-sans);
+        color: var(--tea-deep);
+        cursor: pointer;
+      }
+      summary::-webkit-details-marker {
+        display: none;
+      }
+      > summary:hover {
+        background: var(--leaf-tint);
+      }
+      .fold-cue {
+        flex-shrink: 0;
+        color: var(--tea);
+        font: 500 14px/1.5 var(--book-sans);
+      }
+      .fold-cue:before {
+        content: "展开";
+      }
+      &[open] .fold-cue:before {
+        content: "收起";
+      }
+      .fold-body {
+        padding: 0 15px 16px;
+      }
+      .fold-body > :first-child {
+        margin-top: 0;
+      }
+      .fold-body > :last-child {
+        margin-bottom: 0;
+      }
+      .fold-body p {
+        margin: 12px 0;
+      }
+    }
+    details.source-notes {
+      margin: 8px 0;
+      > summary.notes-label#footnote-label {
+        display: list-item;
+        cursor: pointer;
+        list-style: disclosure-closed inside;
+        font: 400 14px/1.7 var(--book-sans);
+        padding: 10px 0;
+        color: var(--tea);
+      }
+      &[open] > summary.notes-label#footnote-label {
+        list-style: disclosure-open inside;
+      }
+      > ol {
+        margin: 8px 0;
+      }
+    }
+    .source-notes + .reader-version {
+      margin-top: 0;
+    }
+    .template-tools {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 4px 16px;
+      margin-bottom: 14px;
+    }
+    .template-tools a {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      font: 500 15px/1.6 var(--book-sans);
+      color: var(--tea);
+      text-underline-offset: 4px;
+    }
+    .template-tools a:first-child {
+      padding: 0 14px;
+      border-radius: 7px;
+      background: var(--tea-deep);
+      color: #fffef9;
+      text-decoration: none;
+    }
+    // Keep the short calculations in a sentence together when they fit.
+    // A long one still wraps within its own available line width.
+    :is(p, li) > code {
+      display: inline-block;
+      vertical-align: baseline;
+      max-width: calc(100% - 1.2em);
+      box-sizing: border-box;
+      white-space: normal;
+      word-break: keep-all;
+      text-wrap: balance;
+      overflow-wrap: anywhere;
+      line-height: 1.6;
+    }
+    .katex-display {
+      padding-block: 0.4em;
+      // KaTeX groups each unbreakable part in a base. Allow a line break
+      // between groups, never through a number, numerator or denominator.
+      > .katex {
+        white-space: normal;
+        font-size: 1.07em;
+      }
+      .math-line + .math-line {
+        margin-top: 0.85em;
+      }
+      .math-line,
+      .math-rest {
+        max-width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: safe center;
+        flex-wrap: wrap;
+        row-gap: 0.62em;
+      }
+      .math-line > .base,
+      .math-rest > .base {
+        flex: none;
+        white-space: nowrap;
+      }
+    }
+  }
+  @media (max-width: 660px) {
+    .center > article .katex-display > .katex {
+      font-size: clamp(16px, 1em, 5vw);
+    }
+  }
+  .page:has(#reader-ui[data-page="preface"]) article:has(.explain-term) .chapter-ordinal:after {
+    content: "点带虚线的词，可以看解释";
+    color: var(--muted);
+    font: 400 13px/1.6 var(--book-sans);
+    letter-spacing: normal;
+    margin-left: auto;
+  }
+  .center > article {
+    .explain-term {
+      font: inherit;
+      letter-spacing: inherit;
+      line-height: inherit;
+      display: inline;
+      border: 0;
+      padding: 0;
+      margin: 0;
+      vertical-align: baseline;
+      color: var(--tea);
+      background: transparent;
+      text-decoration: underline dotted;
+      text-underline-offset: 0.25em;
+      cursor: help;
+    }
+    .explain-term:hover {
+      background: var(--leaf-tint);
+    }
+    a[data-footnote-ref] {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      min-height: 24px;
+      min-width: 24px;
+      font: 600 13px/1 var(--book-sans);
+      vertical-align: middle;
+    }
+    .table-guide:not([hidden]) {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      margin: 8px 0 -20px;
+      gap: 2px 8px;
+      button:not([hidden]) {
+        min-height: 44px;
+        min-width: 74px;
+        cursor: pointer;
+        color: var(--tea-deep);
+        font: 600 14px/1.5 var(--book-sans);
+        background: transparent;
+        border: none;
+        text-underline-offset: 4px;
+        text-decoration: underline;
+      }
+    }
+    .can-zoom {
+      cursor: zoom-in;
+      margin-bottom: 0;
+    }
+    .open-diagram {
+      display: block;
+      cursor: zoom-in;
+      margin: 0 0 0 auto;
+      min-height: 44px;
+      border: 0;
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      background: none;
+      padding: 0 2px 0 16px;
+      font: 500 14px/1.5 var(--book-sans);
+      color: var(--tea);
+    }
+  }
+  .reader-sheet .reader-sheet-in > header {
+    flex-shrink: 0;
+    gap: 12px;
+  }
+  .reader-sheet .reader-sheet-in > header button {
+    flex-shrink: 0;
+  }
+  .reader-sheet .reader-sheet-in > header h2 {
+    overflow-wrap: anywhere;
+  }
+  .reading-aside {
+    font: 400 17px/1.8 var(--book-serif);
+    color: var(--ink);
+    overflow-wrap: anywhere;
+    padding: 22px 24px;
+    p {
+      margin: 0 0 16px;
+    }
+    .tea-example {
+      background: #f5f4eb;
+      padding: 14px 16px;
+      border-radius: 8px;
+    }
+    .reader-action {
+      width: 100%;
+      margin-top: 4px;
+    }
+  }
+  .note-copy {
+    font: 400 16px/1.85 var(--book-sans);
+    a {
+      color: var(--tea);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+    }
+  }
+  .find .concept-reading {
+    background: #f8f3e4;
+    padding: 12px 16px;
+    font: 400 15px/1.7 var(--book-sans);
+    border-radius: 8px;
+    overflow-wrap: anywhere;
+    strong {
+      font: 600 18px/1.6 var(--book-serif);
+      color: var(--tea-deep);
+    }
+    p {
+      margin: 5px 0 0;
+    }
+    p:last-child {
+      color: #665130;
+    }
+  }
+  .reader-sheet .find-suggestions button {
+    min-height: 44px;
+  }
+  .reader-sheet .reader-sheet-in > .row-reader,
+  .reader-sheet .reader-sheet-in > .diagram-view {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1 1 auto;
+  }
+  .row-choice {
+    padding: 13px 20px 12px;
+    background: var(--paper);
+    label {
+      font: 500 14px/1.5 var(--book-sans);
+      color: var(--muted);
+    }
+  }
+  .row-choice select {
+    color: var(--tea-deep);
+    background: var(--paper-white);
+    width: 100%;
+    margin: 6px 0 0;
+    font: 500 16px/1.5 var(--book-sans);
+    padding: 9px;
+    min-height: 44px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-radius: 7px;
+    border: 1px solid #c6d1c4;
+  }
+  .row-data {
+    overflow: auto;
+    min-height: 0;
+    padding: 16px 22px;
+    flex: 1;
+    outline-offset: -3px;
+    h3 {
+      margin: 0;
+      color: var(--tea-deep);
+      font: 600 20px/1.55 var(--book-serif);
+    }
+    dl {
+      margin: 0;
+    }
+    dl > div {
+      padding-block: 12px;
+    }
+    dl > div + div {
+      border-top: 1px solid var(--line);
+    }
+    dt {
+      color: var(--muted);
+      font: 500 14px/1.45 var(--book-sans);
+    }
+    dd {
+      font: 400 17px/1.65 var(--book-sans);
+      margin: 5px 0 0;
+      overflow-wrap: anywhere;
+    }
+  }
+  .row-step,
+  .diagram-controls {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 20px;
+    border-top: 1px solid var(--line);
+    color: var(--tea-deep);
+    span {
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+    }
+    button {
+      min-width: 44px;
+      min-height: 44px;
+      padding: 6px 15px;
+      background: var(--leaf-tint);
+      font-weight: 500;
+    }
+    button:not(:disabled):hover {
+      background: #c9dfce;
+    }
+  }
+  .diagram-controls {
+    border-top: none;
+    justify-content: center;
+    gap: 12px;
+    span {
+      min-width: 46px;
+      text-align: center;
+    }
+    button {
+      padding: 6px 11px;
+    }
+  }
+  .reader-sheet.diagram-sheet {
+    width: min(900px, 100% - 30px);
+  }
+  .diagram-view > .reader-hint {
+    flex-shrink: 0;
+    margin: 0;
+    padding: 10px 18px;
+    text-align: center;
+  }
+  .diagram-scroll {
+    overflow: auto;
+    overscroll-behavior: contain;
+    min-height: 0;
+    overflow-anchor: none;
+    outline-offset: -4px;
+    img {
+      display: block;
+      max-width: none;
+      max-height: none;
+      margin: 0;
+      border-radius: 0;
+      height: auto;
+    }
+  }
+  @media (max-width: 620px) {
+    .reader-sheet.diagram-sheet {
+      width: 100%;
+    }
+    .reader-sheet.rows-sheet .reader-sheet-in {
+      height: min(720px, 88dvh);
+    }
+    .reader-sheet.diagram-sheet .reader-sheet-in {
+      height: 92dvh;
+    }
+    .row-choice {
+      padding: 10px 18px;
+    }
+    .row-data,
+    .reading-aside {
+      padding: 16px 20px;
+    }
+  }
+  @media (max-height: 460px) {
+    .reader-sheet.diagram-sheet,
+    .reader-sheet.rows-sheet {
+      max-height: 99dvh;
+      .reader-sheet-in {
+        height: 98dvh;
+        max-height: 98dvh;
+      }
+      .reader-sheet-in > header {
+        padding-block: 2px;
+      }
+    }
+    .diagram-controls,
+    .row-choice,
+    .row-step {
+      padding-block: 4px;
+    }
+    .diagram-view > .reader-hint {
+      display: none;
+    }
+  }
+  .center > article .paper-note {
+    overflow-wrap: anywhere;
+    .paper-quote {
+      color: var(--tea-deep);
+      font: 500 18px/1.7 var(--book-serif);
+    }
+    .decision-card {
+      padding: 0;
+      margin: 8px 0 0;
+    }
+    small {
+      font: 400 13px/1.7 var(--book-sans);
+      color: var(--muted);
+    }
+  }
+  .center > article .book-home .book-finish {
+    display: flex;
+    gap: 6px 20px;
+    flex-wrap: wrap;
+    align-items: baseline;
+    a {
+      display: inline-flex;
+      align-items: center;
+      color: var(--tea);
+      min-height: 44px;
+      font: 500 15px/1.5 var(--book-sans);
+      gap: 5px;
+    }
+    .continue-book {
+      justify-content: flex-start;
+      gap: 14px;
+    }
+    .continue-book > svg:last-child {
+      margin-left: auto;
+    }
+  }
+}

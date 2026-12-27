@@ -90,7 +90,7 @@ for (const width of [375, 390, 1440]) {
         imgs,
         tables,
         math,
-        answerCount: article.querySelectorAll('.callout[data-callout="answer"]').length,
+        answerCount: article.querySelectorAll('details[data-callout="answer"]').length,
         pagination: [...article.querySelectorAll(".book-pagination a")].map((el) => ({
           text: el.textContent,
           href: el.getAttribute("href"),
@@ -123,14 +123,11 @@ for (const width of [375, 390, 1440]) {
         failures.push(`${width}/${entry.id}: inaccessible wide table`)
     if (/^chapter-(0[1-9]|1[01])$/.test(entry.id) && geometry.answerCount !== 2)
       failures.push(`${entry.id}: expected two answer callouts, got ${geometry.answerCount}`)
-    const answer = page
-      .locator('.center > article .callout[data-callout="answer"] .callout-title')
-      .first()
+    const answer = page.locator('.center > article details[data-callout="answer"] summary').first()
     if (await answer.count()) {
       await answer.click()
-      const answerState = await answer.locator("..").getAttribute("class")
-      if (answerState.includes("is-collapsed"))
-        failures.push(`${width}/${entry.id}: answer failed to expand`)
+      const answerOpen = await answer.locator("..").evaluate((e) => e.open)
+      if (!answerOpen) failures.push(`${width}/${entry.id}: answer failed to expand`)
     }
     await page.evaluate(() => scrollTo(0, 0))
     await page.screenshot({ path: path.join(out, `${width}-${entry.id}.png`) })

@@ -105,9 +105,12 @@ export function locate(page: Article, chapter: Chapter) {
   while (i > 0 && !isSection(blocks[i])) i--
   const anchor = block?.id ?? ""
   const section = i > 0 ? sectionTitle(blocks[i]) || chapter.title : chapter.title
-  const progress = Math.round(
-    readingProgress(scrollY, article.getBoundingClientRect().bottom + scrollY, innerHeight),
-  )
+  const bottom = article.getBoundingClientRect().bottom
+  // Rounding to 100 too early would skip the end of a long chapter on return.
+  const progress =
+    bottom <= innerHeight + 1
+      ? 100
+      : Math.min(99, Math.round(readingProgress(scrollY, bottom + scrollY, innerHeight)))
   const spot: Spot = {
     chapter: chapter.id,
     section,
@@ -115,6 +118,8 @@ export function locate(page: Article, chapter: Chapter) {
     progress,
     quote: brief(
       (
+        block?.querySelector(":scope > summary")?.textContent?.trim() ||
+        block?.querySelector(":scope > .katex > .katex-html")?.textContent?.trim() ||
         block?.textContent?.trim() ||
         block?.getAttribute("alt") ||
         block?.querySelector("img")?.alt ||
@@ -124,6 +129,49 @@ export function locate(page: Article, chapter: Chapter) {
     ),
   }
   return { spot, activeId: i > 0 ? blocks[i]?.id : "" }
+}
+
+// A browser Back gesture restores an individual visit. The homepage's single
+// "continue" marker cannot distinguish multiple visits to the same chapter.
+type View = { path: string; anchor: string; top: number; y: number; folds: string[] }
+
+export function rememberView(page: Article, spot?: Spot) {
+  const anchor = spot?.anchor || ""
+  const top = document.getElementById(anchor)?.getBoundingClientRect().top ?? 0
+  const folds = Array.from(page.article.querySelectorAll("details[open][id]"), (d) => d.id)
+  const view: View = {
+    path: location.pathname + location.search + location.hash,
+    anchor,
+    top,
+    y: scrollY,
+    folds,
+  }
+  try {
+    history.replaceState({ ...history.state, readerView: view }, "")
+  } catch {
+    // A browser may disallow history updates. Normal links still work.
+  }
+}
+
+export function restoreView(page: Article) {
+  const view: View | undefined = history.state?.readerView
+  if (
+    !view ||
+    view.path !== location.pathname + location.search + location.hash ||
+    !Number.isFinite(view.y) ||
+    !Number.isFinite(view.top) ||
+    !Array.isArray(view.folds)
+  )
+    return false
+  for (const item of page.article.querySelectorAll<HTMLDetailsElement>("details[id]"))
+    item.open = view.folds.includes(item.id)
+  const block = document.getElementById(view.anchor)
+  const y =
+    block && page.article.contains(block)
+      ? scrollY + block.getBoundingClientRect().top - view.top
+      : view.y
+  window.scrollTo({ top: y, behavior: "instant" })
+  return true
 }
 
 export function reveal(id: string, flash = false) {
@@ -140,8 +188,7 @@ export function reveal(id: string, flash = false) {
     parent.open = true
     parent = parent.parentElement?.closest("details") ?? null
   }
-  if (flash && target.classList.contains("is-collapsed"))
-    target.querySelector<HTMLElement>(".callout-title")?.click()
+  if (flash && target instanceof HTMLDetailsElement) target.open = true
   target.scrollIntoView({ block: "start", behavior: "instant" })
   if (flash && !matchMedia("(prefers-reduced-motion: reduce)").matches)
     target.animate([{ backgroundColor: "#f3e6bc" }, { backgroundColor: "transparent" }], {
@@ -149,7 +196,7 @@ export function reveal(id: string, flash = false) {
     })
 }
 
-export function watchTables(article: HTMLElement) {
+export function watchTables(article: HTMLElement, showRows: (table: HTMLTableElement) => void) {
   const tables = Array.from(article.querySelectorAll<HTMLTableElement>("table"))
   if (!tables.length) return
   const listeners = new AbortController()
@@ -158,27 +205,51 @@ export function watchTables(article: HTMLElement) {
     hint.className = "table-guide"
     hint.id = "table-help-" + i
     hint.hidden = true
+    const instruction = document.createElement("span")
+    const button = document.createElement("button")
+    button.type = "button"
+    button.setAttribute("aria-haspopup", "dialog")
+    button.textContent = "按行读表"
+    button.addEventListener("click", () => showRows(table), { signal: listeners.signal })
+    hint.append(instruction, button)
     table.before(hint)
     const update = () => {
       const wide = table.scrollWidth > table.clientWidth + 1
-      hint.hidden = !wide
+      const rows = table.rows.length > 1 && table.rows[0].cells.length > 1
+      const tall = table.clientHeight > innerHeight * 0.85 && innerWidth < 901
+      hint.hidden = !wide && !(tall && rows)
+      button.hidden = !rows
       if (wide) {
         table.tabIndex = 0
         table.setAttribute("aria-describedby", hint.id)
-        hint.textContent =
+        instruction.textContent =
           table.scrollLeft + table.clientWidth >= table.scrollWidth - 2
             ? "← 向左查看前面的列"
             : "左右滑动查看完整表格 ↔"
       } else {
+        instruction.textContent = tall ? "表格较长，可逐行查看" : ""
         table.removeAttribute("tabindex")
         table.removeAttribute("aria-describedby")
       }
     }
-    table.addEventListener("scroll", update, { passive: true, signal: listeners.signal })
-    const watch = new ResizeObserver(update)
+    // A hint changes the article's height. Updating it in the ResizeObserver
+    // delivery itself can interrupt ancestor observations in WebKit.
+    let frame = 0
+    const schedule = () => {
+      if (!frame)
+        frame = requestAnimationFrame(() => {
+          frame = 0
+          update()
+        })
+    }
+    const options = { passive: true, signal: listeners.signal }
+    table.addEventListener("scroll", schedule, options)
+    window.addEventListener("resize", schedule, options)
+    const watch = new ResizeObserver(schedule)
     watch.observe(table)
     update()
     return () => {
+      cancelAnimationFrame(frame)
       watch.disconnect()
       hint.remove()
     }

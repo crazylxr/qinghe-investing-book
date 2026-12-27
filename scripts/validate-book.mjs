@@ -98,7 +98,7 @@ for (const entry of manifest.entries.filter((candidate) => candidate.status === 
 try {
   const publicFiles = await walk(publicRoot)
   const readableTextFiles = publicFiles.filter((file) =>
-    /\.(html|json|xml|js|css|txt)$/i.test(file),
+    /\.(html|json|xml|js|css|txt|markdown)$/i.test(file),
   )
   const publicText = (
     await Promise.all(readableTextFiles.map((file) => fs.readFile(file, "utf8")))

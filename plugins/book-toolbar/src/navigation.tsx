@@ -4,6 +4,7 @@ import { BookOpen, ChevronRight, List, Search, X } from "lucide-preact"
 import { type Chapter, chapters, findChapter, type Mode } from "./book"
 import { type Section } from "./reading"
 import { search, type Passage } from "./search"
+import { conceptFor, conceptTitle } from "./glossary"
 
 export function Sheet({
   title,
@@ -22,7 +23,18 @@ export function Sheet({
     d.showModal()
     const f = d.querySelector<HTMLElement>("[data-first-focus]")
     f?.focus({ preventScroll: true })
-    return () => d.close()
+    // A software keyboard can shrink only the visual viewport. Keep results
+    // scrollable above it even when the layout viewport has not resized.
+    const viewport = kind === "search" ? window.visualViewport : null
+    const fit = () => {
+      if (viewport) d.style.setProperty("--visible-height", viewport.height + "px")
+    }
+    fit()
+    viewport?.addEventListener("resize", fit)
+    return () => {
+      viewport?.removeEventListener("resize", fit)
+      d.close()
+    }
   }, [])
   return (
     <dialog
@@ -191,6 +203,12 @@ export function Find({
     if (container.current) container.current.scrollTop = 0
   }
   const term = query.trim()
+  const definition = conceptFor(term)
+  const highlight = definition
+    ? [definition.name, ...definition.aliases].find((n) =>
+        term.toLowerCase().includes(n.toLowerCase()),
+      ) || term
+    : term
   return (
     <div class="find">
       <div class="query-box">
@@ -232,35 +250,45 @@ export function Find({
       {!term ? (
         <div class="find-suggestions">
           <span>试着查一查</span>
-          {["折旧为什么加回来", "自由现金流", "安全边际", "投资备忘录"].map((q) => (
-            <button
-              onClick={() => {
-                update(q)
-                input.current?.focus()
-              }}
-            >
-              {q}
-            </button>
-          ))}
+          {["什么是折旧", "ROIC", "自由现金流", "安全边际", "折旧为什么加回来", "投资备忘录"].map(
+            (q) => (
+              <button
+                key={q}
+                onClick={() => {
+                  update(q)
+                  input.current?.focus()
+                }}
+              >
+                {q}
+              </button>
+            ),
+          )}
         </div>
       ) : (
         <>
-          <div class="find-status" role="status">
-            {state === "failed" ? (
-              <>
-                索引加载失败。<button onClick={() => setState("loading")}>重新加载</button>
-              </>
-            ) : state === "loading" ? (
-              "正在查阅全书…"
-            ) : !hits.length ? (
-              "没有找到匹配的段落。换个短一点的词试试。"
-            ) : (
-              "匹配到 " +
-              hits.length +
-              (hits.length === 20 ? " 条相关内容（最多显示 20 条）" : " 条相关内容")
-            )}
-          </div>
           <div class="find-results" ref={container}>
+            {definition && (
+              <section class="concept-reading" aria-label="词语解释">
+                <strong>{conceptTitle(definition)}</strong>
+                <p>{definition.meaning}</p>
+                <p>{definition.example}</p>
+              </section>
+            )}
+            <div class="find-status" role="status">
+              {state === "failed" ? (
+                <>
+                  索引加载失败。<button onClick={() => setState("loading")}>重新加载</button>
+                </>
+              ) : state === "loading" ? (
+                "正在查阅全书…"
+              ) : !hits.length ? (
+                "没有找到匹配的段落。换个短一点的词试试。"
+              ) : (
+                "匹配到 " +
+                hits.length +
+                (hits.length === 20 ? " 条相关内容（最多显示 20 条）" : " 条相关内容")
+              )}
+            </div>
             {hits.map((h, i) => (
               <a
                 key={h.chapter + "#" + h.anchor}
@@ -271,10 +299,10 @@ export function Find({
               >
                 <small>{findChapter(h.chapter)?.name}</small>
                 <strong>
-                  <Emphasis text={h.heading} term={term} />
+                  <Emphasis text={h.heading} term={highlight} />
                 </strong>
                 <span>
-                  <Emphasis text={h.excerpt} term={term} />
+                  <Emphasis text={h.excerpt} term={highlight} />
                 </span>
               </a>
             ))}

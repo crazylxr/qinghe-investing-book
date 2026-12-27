@@ -49,7 +49,12 @@ export type CashField = keyof (typeof reports)["guming"]["values"]
 function parseAmount(raw: string) {
   const value = raw.normalize("NFKC").trim().replace(/−/g, "-")
   const negative = value.startsWith("(") && value.endsWith(")")
-  const digits = negative ? value.slice(1, -1).trim() : value.replace(/^[+-]/, "")
+  // A PDF copy may use non-breaking spaces for thousands. Accept a single
+  // consistent grouping style, never collapse arbitrary whitespace between numbers.
+  const rawDigits = negative ? value.slice(1, -1).trim() : value.replace(/^[+-]/, "")
+  const digits = /^\d{1,3}(?: \d{3})+(?:\.\d{1,6})?$/.test(rawDigits)
+    ? rawDigits.replaceAll(" ", "")
+    : rawDigits
   if (!/^(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d{1,6})?$/.test(digits)) return null
   const n = Number(digits.replaceAll(",", ""))
   if (n > 1e14) return null

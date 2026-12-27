@@ -1,5 +1,5 @@
 import { useState } from "preact/hooks"
-import { fmt, signed, Ledger, Parameters, Reading, Results, Slider } from "./common"
+import { fmt, Ledger, Parameters, Reading, Results, Slider } from "./common"
 import { paths, scenario, dcf, type Assumptions, type Path } from "./valuation"
 
 const options = (Object.keys(paths) as Path[]).map((path) => ({
@@ -190,6 +190,9 @@ export function Pricing() {
     reserve(20)
   }
   const result = dcf(input)
+  const compareRate = input.wacc === 9 ? 10 : 9
+  const alternative = dcf({ ...input, wacc: compareRate })
+  const quoteGap = result ? price - result.value : 0
   const field = (
     key: Exclude<keyof Assumptions, "path">,
     label: string,
@@ -227,7 +230,26 @@ export function Pricing() {
               </button>
             ))}
           </div>
-          <p class="try-first">先把基准折现率从 9% 调到 10%，看看每股估值会怎样变化。</p>
+          {result && alternative && (
+            <div class="try-first">
+              <span>
+                {input.wacc === 9
+                  ? "折现率越高，同一笔未来现金折到今天越少。"
+                  : "只改折现率，按 " +
+                    compareRate +
+                    "% 算每股 " +
+                    fmt(alternative.value) +
+                    " 元，按 " +
+                    input.wacc +
+                    "% 算是 " +
+                    fmt(result.value) +
+                    " 元。"}
+              </span>
+              <button onClick={() => set({ ...input, wacc: compareRate })}>
+                试试 {compareRate}%
+              </button>
+            </div>
+          )}
           {field("wacc", "折现率", 4, 16)}
           <Slider
             label="市场报价"
@@ -264,13 +286,30 @@ export function Pricing() {
               name="估值结果"
               metrics={[
                 ["每股估值", fmt(result.value), "元"],
-                ["报价折让", signed((1 - price / result.value) * 100, 1), "%"],
+                [
+                  Math.abs(quoteGap) < 0.005 ? "报价持平" : quoteGap > 0 ? "报价溢价" : "报价折让",
+                  fmt(Math.abs(quoteGap / result.value) * 100, 1),
+                  "%",
+                ],
                 ["预留 " + margin + "% 后", fmt(result.value * (1 - margin / 100)), "元"],
               ]}
               note={
-                "终值占企业价值的 " +
-                fmt((result.terminalPV / result.enterprise) * 100, 1) +
-                "%。报价只用来比较，不会改变估值。"
+                "报价 " +
+                fmt(price) +
+                " 元" +
+                (Math.abs(quoteGap) < 0.005
+                  ? "与每股估值相同。"
+                  : "，比每股估值" +
+                    (quoteGap > 0 ? "高 " : "低 ") +
+                    fmt(Math.abs(quoteGap)) +
+                    " 元。") +
+                (margin === 0
+                  ? "当前没有预留安全边际。"
+                  : (price > result.value * (1 - margin / 100) + 0.005
+                      ? "还没留够设定的 "
+                      : "已留出设定的 ") +
+                    margin +
+                    "% 余地。")
               }
             />
             <section class="panel analysis">
@@ -281,8 +320,9 @@ export function Pricing() {
               <Comparison price={price} value={result.value} />
               <p class="insight">{lesson}</p>
               <p class="breakeven">
-                上面三条为书中原始情景，最后一条跟随你的假设。报价折让按 1 − 报价 ÷
-                每股估值计算，负数表示溢价。
+                上面三条为书中原始情景，最后一条跟随你的假设。终值占企业价值的{" "}
+                {fmt((result.terminalPV / result.enterprise) * 100, 1)}
+                %。报价只用于比较，不会改变估值。折让或溢价按报价与估值的差额占估值的比例计算。
               </p>
             </section>
           </>

@@ -99,3 +99,10 @@ test("三问简版能独立完成，加入更多分析后绝不遗漏原有文�
   assert.match(markdown(extended), /草稿[\s\S]*也可能新店在分流/)
   assert.match(markdown(extended), /客流下降时重新调查/)
 })
+
+test("手机从年报复制窄空格和不换行空格作千分位时仍可核对，混排或错位不得吞掉", () => {
+  assert.equal(calculateCash("1\u202f320\u202f566", "（449\u00a0095）").remainder, 871471)
+  assert.equal(calculateCash("4 747.5", "−2 305.5").remainder, 2442)
+  for (const malformed of ["1 23 456", "4  747", "1 320,566", "12 34", "1\n230", "(-120)"])
+    assert.equal(calculateCash(malformed, "0").remainder, null)
+})

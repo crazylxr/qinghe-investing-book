@@ -85,6 +85,89 @@ function practiceLinks(items, from = "") {
   )
 }
 
+// Keep the spoken MathML and source annotation unchanged. Only group KaTeX's
+// visual bases so narrow lines prefer a break after the first equals sign.
+function groupFormulas(node) {
+  if (!hasClass(node, "katex-html")) {
+    node.children?.forEach(groupFormulas)
+    return
+  }
+  const lines = [[]]
+  for (const base of node.children) {
+    const gap =
+      base.children?.findIndex(
+        (c) => hasClass(c, "mspace") && /margin-right:\s*2em/.test(c.properties.style),
+      ) ?? -1
+    if (gap < 0) lines.at(-1).push(base)
+    else {
+      lines.at(-1).push({ ...base, children: base.children.slice(0, gap) })
+      lines.push([{ ...base, children: base.children.slice(gap + 1) }])
+    }
+  }
+  node.children = lines.map((parts) => {
+    const first = parts[0]
+    const children =
+      parts.length > 1 && first.children?.some((c) => hasClass(c, "mrel"))
+        ? [first, element("span", { className: ["math-rest"] }, parts.slice(1))]
+        : parts
+    return element("span", { className: ["math-line"] }, children)
+  })
+}
+
+// Native disclosure keeps the answer out of the accessibility tree until
+// requested, and still works when a reader has disabled JavaScript.
+function prepareFold(block) {
+  if (!hasClass(block, "is-collapsible") || !block.properties?.dataCallout) return
+  const label = find(block, (n) => hasClass(n, "callout-title-inner"))
+  const body = find(block, (n) => hasClass(n, "callout-content"))
+  if (!label || !body) return
+  block.tagName = "details"
+  if (!hasClass(block, "is-collapsed")) block.properties.open = true
+  block.properties.className = ["reading-fold", block.properties.dataCallout]
+  block.children = [
+    element("summary", {}, [
+      element("span", {}, [text(contentText(label).trim())]),
+      element("span", { className: ["fold-cue"], ariaHidden: "true" }, []),
+    ]),
+    element("div", { className: ["fold-body"] }, body.children),
+  ]
+}
+
+function readingExtras(blocks, slug) {
+  const insert = (line, id) => {
+    const i = blocks.findIndex((b) => b.tagName === "p" && contentText(b).includes(line))
+    if (i >= 0) blocks.splice(i + 1, 0, element("div", { id, className: ["decision-slot"] }, []))
+  }
+  if (slug === "preface") insert("把这张纸留到第10章", "paper-note")
+  if (slug === "chapter-10") insert("现在拿出前言里那张纸", "paper-note")
+  if (slug === "appendix-e") {
+    const i = blocks.findIndex((b) => b.tagName === "table")
+    if (i >= 0)
+      blocks.splice(
+        i,
+        0,
+        element(
+          "nav",
+          { id: "book-practice", className: ["template-tools"], ariaLabel: "使用模板" },
+          [
+            element("a", { href: "./practice/#memo--appendix-e", dataRouterIgnore: "" }, [
+              text("在线写简版备忘录"),
+            ]),
+            element(
+              "a",
+              {
+                href: "./static/qinghe-research.markdown",
+                download: "青禾茶铺-投资备忘录模板.md",
+                dataRouterIgnore: "",
+              },
+              [text("下载完整模板")],
+            ),
+          ],
+        ),
+      )
+  }
+}
+
 /** Rearrange existing HAST nodes, so prose, links, images and anchor IDs survive intact. */
 export function presentBook(tree, slug, book = manifest) {
   if (tree.children.some((node) => hasClass(node, "book-home"))) return
@@ -145,10 +228,13 @@ export function presentBook(tree, slug, book = manifest) {
         continue
       block.properties.id ||= "book-p-" + ++index
       block.properties.dataReadBlock = ""
+      prepareFold(block)
     }
+    readingExtras(tree.children, slug)
     const actions = []
     const selected = activities.filter((item) => item.chapters.includes(slug))
-    if (selected.length) actions.push(practiceLinks(selected, slug))
+    if (selected.length && !tree.children.some((n) => n.properties?.id === "book-practice"))
+      actions.push(practiceLinks(selected, slug))
     if (["chapter-02", "chapter-09", "chapter-11", "conclusion"].includes(slug))
       actions.push(element("div", { id: "decision-slot", className: ["decision-slot"] }, []))
     const notesIndex = tree.children.findIndex(
@@ -157,7 +243,18 @@ export function presentBook(tree, slug, book = manifest) {
         /^(注释与资料|注释及资料|注释与来源|资料来源)/.test(contentText(node)),
     )
     tree.children.splice(notesIndex < 0 ? tree.children.length : notesIndex, 0, ...actions)
-    if (footnotes) tree.children.push(footnotes)
+    if (footnotes) {
+      const label = find(footnotes, (n) => n.properties?.id === "footnote-label")
+      if (label) {
+        label.tagName = "summary"
+        label.properties.className = ["notes-label"]
+        label.children = [text("脚注与原始链接")]
+        footnotes.tagName = "details"
+        footnotes.properties.className = ["footnotes", "source-notes"]
+        footnotes.children = [label, ...footnotes.children.filter((n) => n !== label)]
+      }
+      tree.children.push(footnotes)
+    }
     if (revision)
       tree.children.push(
         element("details", { className: ["reader-version"] }, [
@@ -384,7 +481,7 @@ function formatParagraphs(node) {
       first.value = first.value.replace(/^第[一二三四五六七八九十]+部分\s+/, "")
   }
   if (
-    ["p", "em", "strong", "td", "th"].includes(node.tagName) &&
+    ["p", "em", "strong", "td", "th", "h2", "h3", "h4"].includes(node.tagName) &&
     !hasClass(node, "book-part-description")
   ) {
     const re = /(\d+(?:\.\d+)?(?:万[元股家单]?|亿元?|元|%|％|家|股|年))/g
@@ -406,7 +503,7 @@ function formatParagraphs(node) {
 }
 
 export const BookPresentation = () => {
-  const math = Latex({ renderEngine: "katex" })
+  const math = Latex({ renderEngine: "katex", katexOptions: { output: "htmlAndMathml" } })
   return {
     name: "BookPresentation",
     markdownPlugins: math.markdownPlugins,
@@ -416,6 +513,7 @@ export const BookPresentation = () => {
         ...math.htmlPlugins(ctx),
         () => async (tree, file) => {
           presentBook(tree, file.data.slug)
+          groupFormulas(tree)
           if (file.data.slug === "index" && file.data.frontmatter)
             file.data.frontmatter.title = manifest.title
           await prepareIllustrations(tree)

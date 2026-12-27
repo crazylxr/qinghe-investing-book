@@ -16,6 +16,7 @@ import {
 } from "lucide-preact"
 import {
   brief,
+  chapters,
   effectiveMode,
   findChapter,
   spotUrl,
@@ -34,14 +35,16 @@ import {
   loadTypography,
   locate,
   persist,
+  rememberView,
+  restoreView,
   reveal,
   sameSpot,
   saveMode,
-  watchTables,
   type Article,
 } from "./reading"
 import { Directory, Find, Preferences, Sheet } from "./navigation"
-import { DecisionCard, Journal } from "./journal"
+import { DecisionCard, Journal, PaperNote } from "./journal"
+import { StudyTools } from "./study"
 
 type Panel = "search" | "journal" | "directory" | "settings"
 const names: Record<Panel, string> = {
@@ -82,8 +85,11 @@ function Reader({ chapter, page }: { chapter?: Chapter; page: Article }) {
   const right = document.querySelector<HTMLDivElement>(".sidebar.right")
   const question = document.getElementById("decision-slot")
   const resume = document.getElementById("resume-slot")
+  const paper = document.getElementById("paper-note")
   const stage = chapter?.id ?? "home"
   const remembered = last && findChapter(last.chapter)
+  const finished = !!remembered && last?.progress === 100
+  const next = remembered && finished ? chapters[chapters.indexOf(remembered) + 1] : undefined
   const store = (key: string, value: unknown) => {
     if (!persist(key, value)) warn(true)
   }
@@ -149,9 +155,21 @@ function Reader({ chapter, page }: { chapter?: Chapter; page: Article }) {
     const ctrl = new AbortController()
     const { signal } = ctrl
     let previous = ""
+    // popstate changes the active history entry before Quartz swaps the DOM.
+    // Don't write the outgoing chapter's offset into the incoming entry.
+    let leaving = false
+    window.addEventListener(
+      "popstate",
+      () => {
+        leaving = true
+      },
+      { signal, capture: true },
+    )
     const save = () => {
-      if (!chapter || suppress.current || !page.article.isConnected) return
-      const { spot } = locate(page, chapter)
+      if (leaving || !page.article.isConnected) return
+      const spot = chapter ? locate(page, chapter).spot : undefined
+      rememberView(page, spot)
+      if (!spot || suppress.current) return
       const next = spot.anchor + "-" + spot.progress
       if (next === previous) return
       previous = next
@@ -197,7 +215,17 @@ function Reader({ chapter, page }: { chapter?: Chapter; page: Article }) {
     }
     const click = (e: MouseEvent) => {
       const link = (e.target as HTMLElement)?.closest<HTMLAnchorElement>("a[href]")
-      if (!link || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return
+      if (
+        !link ||
+        link.hasAttribute("data-footnote-ref") ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.altKey ||
+        e.shiftKey
+      )
+        return
+      // Save before the router scrolls, including same-page section links.
+      if (!link.download && link.target !== "_blank" && link.origin === location.origin) save()
       if (link.pathname === location.pathname && link.hash) {
         requestAnimationFrame(() => {
           if (!signal.aborted) reveal(hashId(), link.hasAttribute("data-reader-hit"))
@@ -219,13 +247,12 @@ function Reader({ chapter, page }: { chapter?: Chapter; page: Article }) {
       { signal },
     )
     document.addEventListener("prenav", save, { signal, capture: true })
-    const cleanup = watchTables(page.article)
     const observer = new ResizeObserver(onScroll)
     observer.observe(page.article)
     const focus = hashId()
     const startY = window.scrollY
     const first = requestAnimationFrame(() => {
-      if (focus && (scrollY === startY || scrollY === 0)) reveal(focus, true)
+      if (!restoreView(page) && focus && (scrollY === startY || scrollY === 0)) reveal(focus, true)
       update()
     })
     return () => {
@@ -233,7 +260,6 @@ function Reader({ chapter, page }: { chapter?: Chapter; page: Article }) {
       cancelAnimationFrame(first)
       clearTimeout(saveTimer)
       clearTimeout(timeout.current)
-      cleanup?.()
       observer.disconnect()
       ctrl.abort()
     }
@@ -369,23 +395,60 @@ function Reader({ chapter, page }: { chapter?: Chapter; page: Article }) {
         remembered &&
         resume &&
         createPortal(
-          <a class="continue-book" href={spotUrl(last)}>
-            <BookOpen />
-            <span>
-              <small>
-                继续阅读 · {remembered.name}　{last.progress}%
-              </small>
-              <strong>{brief(last.section, 25)}</strong>
-            </span>
-            <ChevronRight />
-          </a>,
+          finished && !next ? (
+            <div class="book-finish">
+              <button class="continue-book" onClick={open("journal")}>
+                <NotebookPen />
+                <span>
+                  <small>已读到最后一页</small>
+                  <strong>回顾我的阅读手记</strong>
+                </span>
+                <ChevronRight />
+              </button>
+              <a href="/practice/#memo" data-router-ignore="">
+                写一份投资备忘录 <ChevronRight />
+              </a>
+            </div>
+          ) : (
+            <a class="continue-book" href={next?.url ?? spotUrl(last)}>
+              <BookOpen />
+              <span>
+                <small>
+                  {next
+                    ? remembered.name + "已读完 · 接着读" + next.name
+                    : "继续阅读 · " + remembered.name + "　" + last.progress + "%"}
+                </small>
+                <strong>{brief(next?.title ?? last.section, 25)}</strong>
+              </span>
+              <ChevronRight />
+            </a>
+          ),
           resume,
+        )}
+      {paper &&
+        createPortal(
+          <PaperNote
+            log={log}
+            onChange={updateLog}
+            preface={stage === "preface"}
+            temporary={temporary}
+            review={open("journal")}
+          />,
+          paper,
         )}
       {question &&
         createPortal(
-          <DecisionCard stage={stage} log={log} onChange={updateLog} review={open("journal")} />,
+          <DecisionCard
+            stage={stage}
+            log={log}
+            onChange={updateLog}
+            review={open("journal")}
+            temporary={temporary}
+            firstVisit={!chapter && !last}
+          />,
           question,
         )}
+      {chapter && <StudyTools article={page.article} />}
       {message && (
         <div class="reader-toast" role="status">
           {message}

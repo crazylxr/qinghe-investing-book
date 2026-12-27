@@ -404,6 +404,12 @@
       background: #e4eee2;
       border-color: #387759;
     }
+    .decision-tip {
+      display: block;
+      color: var(--muted);
+      font: 400 14px/1.6 var(--book-sans);
+      margin: -5px 0 12px;
+    }
     .decision-note {
       margin-top: 12px;
       max-width: 455px;

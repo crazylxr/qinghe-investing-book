@@ -2,19 +2,21 @@ import { mkdir, readFile } from "node:fs/promises"
 import { join } from "node:path"
 import sharp from "sharp"
 
-// Only the seven large scene illustrations need lighter, responsive sources.
-// Keep the originals in /assets, and keep the diagrams at their native resolution.
+// Photos use responsive variants. Text-heavy figures use one lossless WebP
+// at the original resolution for both inline reading and the zoomed view.
 const sourceRoot = new URL("../../../content/assets/", import.meta.url)
 const widths = (id) => (id === "01" ? [320, 640, 1024] : [640, 1024, 1536])
 const filename = (id, w) => "scene-" + id + "-" + w + ".webp"
-function scenes(tree) {
+const isDiagram = (id) => Number(id) > 7
+const diagramFile = (id) => "diagram-" + id + ".webp"
+function illustrations(tree) {
   const result = []
   function visit(node) {
     if (node.tagName === "img") {
       const name = decodeURIComponent(node.properties.src ?? "")
         .split("/")
         .pop()
-      const id = name.match(/^(0[1-7])-.+\.png$/)?.[1]
+      const id = name.match(/^(0[1-9]|1\d|20)-.+\.png$/)?.[1]
       if (id) result.push({ img: node.properties, name, id })
     }
     node.children?.forEach(visit)
@@ -26,7 +28,7 @@ async function original(name) {
   return sharp(await readFile(new URL(encodeURIComponent(name), sourceRoot)))
 }
 export async function prepareIllustrations(tree) {
-  for (const { img, name, id } of scenes(tree)) {
+  for (const { img, name, id } of illustrations(tree)) {
     const { width, height } = await (await original(name)).metadata()
     Object.assign(img, {
       width,
@@ -34,6 +36,12 @@ export async function prepareIllustrations(tree) {
       decoding: "async",
       loading: id === "01" ? "eager" : "lazy",
       fetchPriority: id === "01" ? "high" : "auto",
+    })
+    if (isDiagram(id)) {
+      img.srcSet = "/static/art/" + diagramFile(id) + " 1x"
+      continue
+    }
+    Object.assign(img, {
       srcSet: widths(id)
         .map((w) => "/static/art/" + filename(id, w) + " " + w + "w")
         .join(", "),
@@ -47,9 +55,17 @@ export async function prepareIllustrations(tree) {
 export async function* emitIllustrations(root, content) {
   const folder = join(root, "static", "art")
   await mkdir(folder, { recursive: true })
-  const files = new Map(content.flatMap(([tree]) => scenes(tree).map(({ id, name }) => [id, name])))
+  const files = new Map(
+    content.flatMap(([tree]) => illustrations(tree).map(({ id, name }) => [id, name])),
+  )
   for (const [id, name] of files) {
     const scene = await original(name)
+    if (isDiagram(id)) {
+      const out = join(folder, diagramFile(id))
+      await scene.webp({ lossless: true, effort: 4 }).toFile(out)
+      yield out
+      continue
+    }
     const paths = await Promise.all(
       widths(id).map(async (w) => {
         const out = join(folder, filename(id, w))

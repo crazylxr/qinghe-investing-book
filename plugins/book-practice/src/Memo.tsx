@@ -28,20 +28,27 @@ function freshDraft(): Draft {
 function loadDrafts() {
   const drafts = { guming: freshDraft(), starbucks: freshDraft(), custom: freshDraft() }
   let id: CaseId = "guming"
+  let resumeStep = 0
   try {
     const recent = localStorage.getItem(prefix + "selected")
     for (const key of cases) {
       if (key === recent) id = key
       const saved = localStorage.getItem(prefix + key)
       if (!saved) continue
-      const item = JSON.parse(saved)
+      let item
+      try {
+        item = JSON.parse(saved)
+      } catch {
+        continue
+      }
+      if (key === recent && (item?.step === 1 || item?.step === 2)) resumeStep = item.step
       for (const field of Object.keys(emptyDraft) as (keyof Draft)[]) {
         if (typeof item?.[field] === "string") drafts[key][field] = item[field]
       }
     }
-    return { drafts, id, available: true }
+    return { drafts, id, available: true, resumeStep }
   } catch {
-    return { drafts, id, available: false }
+    return { drafts, id, available: false, resumeStep }
   }
 }
 
@@ -59,6 +66,39 @@ const textFields = [
 ] as const
 const labels = { net: "经营活动现金流量净额", equipment: "购置物业、厂房和设备支出" }
 
+function ReportExtract({ id }: { id: keyof typeof reports }) {
+  const report = reports[id]
+  return (
+    <details class="report-extract">
+      <summary>对照年报中的两行数字</summary>
+      <table>
+        <caption>
+          {report.company} · {report.unit}
+        </caption>
+        <thead>
+          <tr>
+            <th scope="col">项目</th>
+            <th scope="col">{report.period}</th>
+            <th scope="col">{report.prior}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">经营现金净额</th>
+            <td>{amount(report.values.net)}</td>
+            <td>{amount(report.values.priorNet)}</td>
+          </tr>
+          <tr>
+            <th scope="row">购置支出</th>
+            <td>({amount(report.values.equipment)})</td>
+            <td>({amount(report.values.priorEquipment)})</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>按年报原单位列示，行名已简写。照着本期这一列填一遍，再核对差额。</p>
+    </details>
+  )
+}
 function CashEntry({ id, draft, set, m }: Editor) {
   const [show, check] = useState(false)
   const report = id === "custom" ? null : reports[id]
@@ -131,7 +171,12 @@ function CashEntry({ id, draft, set, m }: Editor) {
               <small>合并报表 · {report.unit}</small>
               <small>{report.page}</small>
             </div>
-            <a class="secondary" target="_blank" rel="noopener noreferrer" href={report.source}>
+            <a
+              class="secondary"
+              target="_blank"
+              rel="noopener noreferrer"
+              href={report.source + (id === "guming" ? "#page=131" : "")}
+            >
               打开{report.company}年报 <Icon name="external" />
             </a>
           </div>
@@ -165,6 +210,7 @@ function CashEntry({ id, draft, set, m }: Editor) {
         先看{report ? report.period : "本期"}
         这一列。经营现金保留正负号，支出可以抄原表括号数，也可以填正数，只扣一次。
       </p>
+      {id !== "custom" && <ReportExtract id={id} />}
       {period(false)}
       <details class="prior">
         <summary>
@@ -339,17 +385,18 @@ function Preview({ m, resume }: { m: Summary; resume: () => void }) {
 export function Memo() {
   const [state, write] = useState(loadDrafts)
   const { id, drafts, available } = state
-  const [step, select] = useState(0)
+  const [step, select] = useState(state.resumeStep)
   const [confirm, ask] = useState(false)
   const [failedClear, setFailedClear] = useState(false)
   const draft = drafts[id]
   const m = summary(id, draft)
   const count = m.checklist.filter(([, ok]) => ok).length
-  function change(next: CaseId, value?: Draft, clear = false) {
+  function change(next: CaseId, value?: Draft, clear = false, nextStep = step) {
     let ok = true
     try {
       if (clear) localStorage.removeItem(prefix + next)
-      else if (value) localStorage.setItem(prefix + next, JSON.stringify(value))
+      else if (value)
+        localStorage.setItem(prefix + next, JSON.stringify({ ...value, step: nextStep }))
       localStorage.setItem(prefix + "selected", next)
     } catch {
       ok = false
@@ -357,13 +404,17 @@ export function Memo() {
     if (clear) setFailedClear(!ok)
     write({
       id: next,
+      resumeStep: nextStep,
       drafts: value ? { ...drafts, [next]: value } : drafts,
       available: ok && (available || !!value),
     })
   }
   const set = (key: keyof Draft, v: string) => change(id, { ...draft, [key]: v })
   const editor = { id, draft, m, set }
-  const go = (i: number) => {
+  const go = (i: number, clearing = false) => {
+    // Do not recreate the draft just cleared, or save an untouched sheet as work.
+    if (!clearing && Object.entries(draft).some(([k, v]) => k !== "date" && v.trim()))
+      change(id, draft, false, i)
     ask(false)
     select(i)
     requestAnimationFrame(() => {
@@ -483,8 +534,8 @@ export function Memo() {
               <button
                 class="text-button clear"
                 onClick={() => {
-                  change(id, freshDraft(), true)
-                  go(0)
+                  change(id, freshDraft(), true, 0)
+                  go(0, true)
                 }}
               >
                 确认清除

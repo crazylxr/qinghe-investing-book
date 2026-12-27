@@ -475,6 +475,10 @@
     color: var(--muted);
     font-size: 14px;
   }
+  .find-suggestions {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
   .find-suggestions button,
   .find-status button {
     background: var(--leaf-tint);
@@ -669,7 +673,7 @@
       height: 30px;
     }
     .book-toolbar button {
-      min-width: 40px;
+      min-width: 44px;
       min-height: 44px;
       padding-inline: 7px;
     }
@@ -723,6 +727,9 @@
     .reader-sheet.search-sheet {
       margin: 0 auto auto;
       border-radius: 0 0 16px 16px;
+      .reader-sheet-in {
+        max-height: min(92dvh, var(--visible-height, 100dvh) - 4px);
+      }
     }
     .reader-sheet.directory-sheet {
       margin: 0 auto 0 0;
@@ -762,7 +769,7 @@
       display: none;
     }
     .book-toolbar button {
-      min-width: 38px;
+      min-width: 40px;
     }
     .home-shortcuts {
       display: none;

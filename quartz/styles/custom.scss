@@ -1,6 +1,7 @@
 @use "./variables.scss" as *;
 @use "./reader";
 @use "./shelf";
+@use "./study";
 
 :root {
   --tea: #27654f;
@@ -478,6 +479,7 @@ html[data-reading-layout="focus"] .page > #quartz-body {
 
 @include reader.styles;
 @include shelf.styles;
+@include study.styles;
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
