@@ -294,3 +294,21 @@ test("不依赖站外资源即可阅读分式，长插图也可以独立收藏�
   await atAnchor(p, id)
   await button(p, "移除当前书签").waitFor()
 })
+
+test("首屏操作可见时切章和快捷键已经就绪，不预取旧版全书索引", async (t) => {
+  const p = await open(t, "/")
+  const ready = await p.evaluate(() => ({
+    router: typeof window.spaNavigate,
+    initialized: !!document.querySelector(".bar-inner"),
+    oldIndex: performance
+      .getEntriesByType("resource")
+      .some((r) => r.name.includes("/static/contentIndex.json")),
+  }))
+  assert.deepEqual(ready, { router: "function", initialized: true, oldIndex: false })
+  const navigation = p.waitForRequest((r) => new URL(r.url()).pathname === "/preface")
+  await p.locator(".book-start-reading").click()
+  assert.equal((await navigation).resourceType(), "fetch")
+  await p.waitForURL(/\/preface$/)
+  await p.keyboard.press("Control+k")
+  await p.getByRole("textbox", { name: "搜索全书" }).waitFor()
+})

@@ -72,7 +72,15 @@ export function pageResources(
   })
 
   const contentIndexPath = joinSegments(baseDir, "static/contentIndex.json")
-  const contentIndexScript = `const fetchData = fetch("${contentIndexPath}").then(data => data.json())`
+  // Most pages now use the section index on demand. Retain the legacy
+  // promise for slug recovery on the 404 page without fetching both indexes.
+  const contentIndexScript = `{
+    let cachedIndex
+    Object.defineProperty(window, "fetchData", {
+      configurable: true,
+      get: () => cachedIndex ??= fetch(${JSON.stringify(contentIndexPath)}).then(data=>data.json())
+    })
+  }`
 
   const resources: StaticResources = {
     css: [

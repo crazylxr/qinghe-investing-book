@@ -35,6 +35,9 @@ export default (() => {
     const ogImageDefaultPath = `https://${cfg.baseUrl}/static/og-image.png`
 
     const coreStylesheet = css[0]?.content
+    const readerScripts = js.filter(
+      (resource) => resource.loadTime === "afterDOMReady" && resource.moduleType === "module",
+    )
     const coreScript = js.find(
       (r) => r.loadTime === "beforeDOMReady" && r.contentType === "external",
     )
@@ -57,7 +60,12 @@ export default (() => {
             )}
           </>
         )}
-        <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossOrigin="anonymous" />
+        {readerScripts.map(
+          (resource) =>
+            resource.contentType === "external" && (
+              <link rel="modulepreload" href={resource.src} data-persist="true" />
+            ),
+        )}
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
         <meta name="og:site_name" content={cfg.pageTitle}></meta>

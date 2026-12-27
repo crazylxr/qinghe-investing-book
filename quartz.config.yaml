@@ -17,7 +17,7 @@ configuration:
     - private
     - source_notes
   theme:
-    fontOrigin: googleFonts
+    fontOrigin: local
     cdnCaching: true
     typography:
       header:
