@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=./quartz/plugins/quartz-plugins.schema.json
 configuration:
   pageTitle: 用一家奶茶店学会股票投资
-  pageTitleSuffix: "｜青禾投资课"
+  pageTitleSuffix: "｜青禾茶铺"
   enableSPA: true
   enablePopovers: false
   analytics:
@@ -67,17 +67,6 @@ plugins:
   - source: "@quartz-community/github-flavored-markdown"
     enabled: true
     order: 20
-  - source: "@quartz-community/latex"
-    enabled: true
-    options:
-      renderEngine: katex
-    order: 30
-  - source: "@quartz-community/table-of-contents"
-    enabled: true
-    order: 40
-    layout:
-      position: right
-      priority: 10
   - source: "@quartz-community/crawl-links"
     enabled: true
     options:
@@ -108,28 +97,6 @@ plugins:
     enabled: true
   - source: "@quartz-community/content-page"
     enabled: true
-  - source: "@quartz-community/page-title"
-    enabled: true
-    layout:
-      position: left
-      priority: 10
-  - source: "@quartz-community/search"
-    enabled: true
-    options:
-      enablePreview: false
-    layout:
-      position: left
-      priority: 20
-  - source: "@quartz-community/explorer"
-    enabled: true
-    options:
-      title: 全书目录
-      folderClickBehavior: collapse
-      folderDefaultState: open
-      useSavedState: true
-    layout:
-      position: left
-      priority: 30
   - source: "@quartz-community/footer"
     enabled: true
     options:

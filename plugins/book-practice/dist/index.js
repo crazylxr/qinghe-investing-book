@@ -1,11 +1,21 @@
 import { build } from "esbuild"
 import { basename, join } from "node:path"
-import { writeFile } from "node:fs/promises"
+import { writeFile, copyFile } from "node:fs/promises"
 
-// Separate entry point: the book needs no app JS, and the exercise never loads analytics or comments.
+import { emitMathAssets } from "../../book-toolbar/dist/math-assets.js"
+import { emitIllustrations } from "../../book-toolbar/dist/illustrations.js"
+import { writeReaderIndex } from "../../book-toolbar/dist/search-index.js"
+
+// Ship both the public lesson index and an isolated exercise entry, without analytics or comments.
 export const BookPractice = () => ({
   name: "BookPractice",
-  async *emit({ argv }) {
+  async *emit({ argv }, content) {
+    yield await writeReaderIndex(argv.output, content)
+    yield* emitIllustrations(argv.output, content)
+    yield* emitMathAssets(argv.output)
+    const iconLicense = join(argv.output, "static", "lucide-license.txt")
+    await copyFile("node_modules/lucide-preact/LICENSE", iconLicense)
+    yield iconLicense
     const outdir = join(argv.output, "practice")
     const result = await build({
       entryPoints: ["plugins/book-practice/src/main.tsx"],

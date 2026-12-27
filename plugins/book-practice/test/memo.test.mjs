@@ -78,3 +78,24 @@ test("备忘录能带走年报来源、两期差额、反证和复核条件，�
   assert.doesNotMatch(draft, /<b>|星巴克|古茗|undefined|NaN/)
   assert.match(draft, /1,0/)
 })
+
+test("三问简版能独立完成，加入更多分析后绝不遗漏原有文字", async () => {
+  const { summary, markdown } = await import("../src/research.ts")
+  const draft = {
+    ...emptyDraft,
+    net: "1320566",
+    equipment: "449095",
+    date: "2026-12-27",
+    business: "提供原料和设备",
+    evidence: "核对报告分部收入",
+    condition: "客流下降时重新调查",
+  }
+  const short = summary("guming", draft)
+  assert.ok(short.compact && short.complete)
+  assert.match(markdown(short), /简版/)
+  assert.doesNotMatch(markdown(short), /草稿|待填|最强的反证/)
+  const extended = summary("guming", { ...draft, risk: "也可能新店在分流" })
+  assert.ok(!extended.compact && !extended.complete)
+  assert.match(markdown(extended), /草稿[\s\S]*也可能新店在分流/)
+  assert.match(markdown(extended), /客流下降时重新调查/)
+})

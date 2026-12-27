@@ -21,6 +21,7 @@
     "quartz/**/*.ts",
     "quartz/**/*.tsx",
     "plugins/book-practice/src/**/*",
+    "plugins/book-toolbar/src/**/*",
     "*.ts",
     "*.tsx",
     "./package.json"

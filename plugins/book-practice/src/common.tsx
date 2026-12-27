@@ -1,4 +1,5 @@
-import { useState } from "preact/hooks"
+import { useContext, useState } from "preact/hooks"
+import { Origin } from "./route"
 import type { ComponentChildren } from "preact"
 
 export const fmt = (n: number, digits = 2) =>
@@ -198,6 +199,21 @@ export function Ledger({ title, rows }: { title: string; rows: Array<[string, nu
 }
 
 export function Reading({ links, next }: { links: [string, string][]; next?: [string, string] }) {
+  const from = useContext(Origin)
+  if (from) {
+    const { chapter, next } = from
+    return (
+      <nav class="reading chapter-return" aria-label="继续读书">
+        <div>
+          <Icon name="book" />
+          <a href={chapter.url + "#book-practice"}>回到{chapter.name}刚才的位置</a>
+        </div>
+        <a class="primary" href={next?.url || "/#book-directory"}>
+          {next ? "继续阅读" + next.name : "回到全书目录"} <Icon name="arrow" />
+        </a>
+      </nav>
+    )
+  }
   return (
     <div class="reading">
       <div>

@@ -111,7 +111,28 @@ try {
   assert(publicText.includes('class="book-toolbar__leaf"'), "构建页面缺少纸本主题品牌栏")
   assert(publicText.includes('class="book-reading-meter"'), "构建页面缺少阅读进度组件")
   assert(!publicText.includes('data-book-theme-choice="research"'), "构建页面不应残留研究主题")
-  assert(publicText.includes("前言 · 老板开价80万，这家店你买吗？"), "左侧目录缺少书籍化标题")
+  const passages = JSON.parse(
+    await fs.readFile(path.join(publicRoot, "static", "reader-index.json"), "utf8"),
+  )
+  assert(
+    passages.some(
+      (row) => row.chapter === "chapter-02" && row.heading.includes("折旧为什么加回来"),
+    ),
+    "读本索引缺少第二章的折旧小节",
+  )
+  assert(
+    new Set(passages.map((row) => row.chapter)).size === published.length - 1,
+    "章内搜索索引需要覆盖全书",
+  )
+  const byChapter = Map.groupBy(passages, (row) => row.chapter)
+  const output = new Set(
+    publicFiles.map((file) => path.relative(publicRoot, file).split(path.sep).join("/")),
+  )
+  const mathStyles = await fs.readFile(path.join(publicRoot, "static/katex/katex.min.css"), "utf8")
+  for (const [, font] of mathStyles.matchAll(/url\(["']?(fonts\/[^"')]+)["']?\)/g)) {
+    assert(output.has("static/katex/" + font), "本地公式字体缺失 " + font)
+  }
+  assert(output.has("static/katex/copy-tex.min.js"), "缺少本地公式复制脚本")
 
   for (const entry of published) {
     const htmlName = entry.id === "home" ? "index.html" : `${entry.id}.html`
@@ -123,6 +144,24 @@ try {
       !/<hr\b[^>]*>\s*<nav\b[^>]*class="book-(?:pagination|practice)"/i.test(html),
       `${htmlName} 章末导航前存在多余的分隔线`,
     )
+    assert(
+      html.includes("/static/katex/katex.min.css") && !html.includes("cdn.jsdelivr.net/npm/katex"),
+      htmlName + " 应使用本地公式样式",
+    )
+    for (const [, variants] of html.matchAll(/<img [^>]*srcset="([^"]+)"/g)) {
+      for (const variant of variants.split(",")) {
+        const url = variant.trim().split(" ")[0].replace(/^\//, "")
+        if (url.startsWith("static/art/"))
+          assert(output.has(url), htmlName + " 缺少响应式插画 " + url)
+      }
+    }
+    if (entry.id !== "home") {
+      assert(html.includes('class="book-pagination reader-pager"'), `${htmlName} 缺少阅读翻页导航`)
+      for (const row of byChapter.get(entry.id) ?? [])
+        assert(html.includes(`id="${row.anchor}"`), `${htmlName} 的搜索位置未找到 ${row.anchor}`)
+      if (html.includes('id="book-practice"'))
+        assert(html.includes(`--${entry.id}"`), `${htmlName} 练习缺少来源`)
+    }
     const keys = [...html.matchAll(/data-comment-path="([^"]+)"/g)].map((match) => match[1])
     const commentsEnabled = commentsPlugin && commentsPlugin.enabled !== false
     const expected = commentsEnabled
@@ -139,7 +178,7 @@ try {
       ).href
       assert(html.includes(`data-page-url="${pageUrl}"`), `${htmlName} 评论通知应使用正式章节网址`)
       assert(
-        html.indexOf('class="book-pagination"') < html.indexOf('class="book-comments"'),
+        html.indexOf('class="book-pagination ') < html.indexOf('class="book-comments"'),
         `${htmlName} 评论区应位于章节导航之后`,
       )
     }

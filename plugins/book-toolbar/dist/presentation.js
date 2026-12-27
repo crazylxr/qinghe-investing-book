@@ -1,3 +1,6 @@
+import { Latex } from "@quartz-community/latex"
+import { mathResources } from "./math-assets.js"
+import { prepareIllustrations } from "./illustrations.js"
 import manifest from "../../../book.manifest.json" with { type: "json" }
 
 const element = (tagName, properties, children) => ({
@@ -57,14 +60,18 @@ const activities = [
     chapters: ["chapter-11", "conclusion", "appendix-e"],
   },
 ]
-function practiceLinks(items) {
+function practiceLinks(items, from = "") {
   return element(
     "nav",
     { id: "book-practice", className: ["book-practice"], ariaLabel: "动手练习" },
     items.map(({ id, number, title, question }) =>
       element(
         "a",
-        { href: "./practice/#" + id, dataRouterIgnore: "", className: ["practice-link"] },
+        {
+          href: "./practice/#" + id + (from ? "--" + from : ""),
+          dataRouterIgnore: "",
+          className: ["practice-link"],
+        },
         [
           element("span", { className: ["practice-number"] }, [text(number)]),
           element("span", { className: ["practice-title"] }, [
@@ -83,15 +90,117 @@ export function presentBook(tree, slug, book = manifest) {
   if (tree.children.some((node) => hasClass(node, "book-home"))) return
   markRevisionNotice(tree, book)
   if (slug !== "index") {
-    const selected = activities.filter((item) => item.chapters.includes(slug))
-    const nav = tree.children.findIndex((node) => hasClass(node, "book-pagination"))
-    if (
-      selected.length &&
-      nav >= 0 &&
-      !tree.children.some((node) => hasClass(node, "book-practice"))
-    ) {
-      tree.children.splice(nav, 0, practiceLinks(selected))
+    const oldNav = tree.children.find((node) => hasClass(node, "book-pagination"))
+    if (!oldNav || hasClass(oldNav, "reader-pager")) return
+    const pages = book.entries.filter((e) => e.status === "published" && e.id !== "home")
+    const position = pages.findIndex((page) => page.id === slug)
+    if (position < 0) return
+    const revision = tree.children.find((n) => hasClass(n, "book-revision-notice"))
+    const footnotes = tree.children.find((n) => hasClass(n, "footnotes"))
+    if (footnotes) {
+      const label = find(footnotes, (n) => n.properties?.id === "footnote-label")
+      if (label?.children[0]?.type === "text") label.children[0].value = "脚注"
     }
+    tree.children = tree.children.filter((n) => n !== oldNav && n !== revision && n !== footnotes)
+    const heading = tree.children.find((n) => n.tagName === "h1")
+    if (heading) {
+      const name = pages[position].label.split("：")[0]
+      heading.properties.className = [
+        ...(heading.properties.className ?? []),
+        "reader-chapter-title",
+      ]
+      const first = heading.children[0]
+      if (first?.type === "text" && first.value.startsWith(name + "：")) {
+        const body = first.value.slice(name.length + 1)
+        heading.children.splice(
+          0,
+          1,
+          element("span", { className: ["chapter-ordinal"] }, [text(name)]),
+          ...body
+            .split(/(\d+(?:\.\d+)?(?:万元?|元|%|家))/g)
+            .filter(Boolean)
+            .map((chunk) =>
+              /^\d+(?:\.\d+)?(?:万元?|元|%|家)$/.test(chunk)
+                ? element("span", { className: ["unit-pair"] }, [text(chunk)])
+                : text(chunk),
+            ),
+        )
+      }
+    }
+    let index = 0,
+      figure = 0,
+      formula = 0
+    for (const block of tree.children) {
+      if (block.tagName === "img" || hasClass(block, "katex-display")) {
+        block.properties.id ||=
+          block.tagName === "img" ? "book-figure-" + ++figure : "book-formula-" + ++formula
+        block.properties.dataReadBlock = ""
+        continue
+      }
+      if (
+        !["p", "blockquote", "ul", "ol", "table", "pre", "h1", "h2", "h3", "h4"].includes(
+          block.tagName,
+        )
+      )
+        continue
+      block.properties.id ||= "book-p-" + ++index
+      block.properties.dataReadBlock = ""
+    }
+    const actions = []
+    const selected = activities.filter((item) => item.chapters.includes(slug))
+    if (selected.length) actions.push(practiceLinks(selected, slug))
+    if (["chapter-02", "chapter-09", "chapter-11", "conclusion"].includes(slug))
+      actions.push(element("div", { id: "decision-slot", className: ["decision-slot"] }, []))
+    const notesIndex = tree.children.findIndex(
+      (node) =>
+        /^h[23]$/.test(node.tagName) &&
+        /^(注释与资料|注释及资料|注释与来源|资料来源)/.test(contentText(node)),
+    )
+    tree.children.splice(notesIndex < 0 ? tree.children.length : notesIndex, 0, ...actions)
+    if (footnotes) tree.children.push(footnotes)
+    if (revision)
+      tree.children.push(
+        element("details", { className: ["reader-version"] }, [
+          element("summary", {}, [text("版本说明")]),
+          revision,
+        ]),
+      )
+    const prev = pages[position - 1],
+      next = pages[position + 1]
+    const links = []
+    if (prev)
+      links.push(
+        element(
+          "a",
+          { className: ["go-back"], href: "." + prev.url, ariaLabel: "上一页 · " + prev.label },
+          [text("← " + prev.label.split("：")[0])],
+        ),
+      )
+    links.push(
+      element("a", { className: ["to-list"], href: "./#book-directory" }, [text("全书目录")]),
+    )
+    if (next)
+      links.push(
+        element("a", { className: ["go-next"], href: "." + next.url }, [
+          element("small", {}, [text("继续阅读 · " + next.label.split("：")[0])]),
+          element("strong", {}, [text(next.label.split("：").slice(1).join("：") || next.label)]),
+          element("span", { ariaHidden: "true" }, [text("→")]),
+        ]),
+      )
+    else
+      links.push(
+        element("a", { className: ["go-next"], href: "./" }, [
+          element("strong", {}, [text("读完全书，回到首页")]),
+          element("span", { ariaHidden: "true" }, [text("→")]),
+        ]),
+      )
+    tree.children.push(
+      element(
+        "nav",
+        { className: ["book-pagination", "reader-pager"], ariaLabel: "章节导航" },
+        links,
+      ),
+    )
     return
   }
 
@@ -148,7 +257,27 @@ export function presentBook(tree, slug, book = manifest) {
   subtitle.tagName = "div"
   subtitle.properties.className = ["book-home-subtitle"]
   const used = new Set([title, subtitle, cover, coverCaption, notice])
+  const question = introduction.find(
+    (node) => node.tagName === "p" && contentText(node).includes("80万元"),
+  )
+  if (question) {
+    used.add(question)
+    question.properties.className = ["book-question"]
+  }
   const remaining = introduction.filter((node) => !used.has(node))
+  const story = title.children.find((n) => n.type === "text")
+  if (story && story.value.includes("奶茶店")) {
+    title.children.splice(
+      title.children.indexOf(story),
+      1,
+      element("span", { className: ["visually-hidden"] }, [story]),
+      element("span", { ariaHidden: "true" }, [
+        text("用一家奶茶店"),
+        element("br", {}, []),
+        text("学会股票投资"),
+      ]),
+    )
+  }
   const groups = new Map()
   for (const entry of entries) {
     if (!groups.has(entry.part)) groups.set(entry.part, [])
@@ -157,7 +286,7 @@ export function presentBook(tree, slug, book = manifest) {
     groups
       .get(entry.part)
       .push(
-        element("div", { className: ["book-directory-item"] }, [
+        element("div", { className: ["book-directory-item"], dataChapter: entry.id }, [
           record.heading,
           element("details", { className: ["book-outline"] }, [
             element("summary", { ariaLabel: `${entry.label}：本章纲要` }, [text("本章纲要")]),
@@ -170,9 +299,12 @@ export function presentBook(tree, slug, book = manifest) {
   const startLabel = firstPage.id === "preface" ? "从前言开始" : "开始阅读"
   const hero = element("section", { className: ["book-home-hero"], ariaLabel: "本书导读" }, [
     element("div", { className: ["book-home-copy"] }, [
-      element("p", { className: ["book-home-eyebrow"] }, [text("青禾茶铺 · 投资入门")]),
+      element("p", { className: ["book-home-eyebrow"] }, [text("投资入门  /  互动读本")]),
       title,
       subtitle,
+      ...(question ? [question] : []),
+      element("div", { id: "decision-slot", className: ["decision-slot"] }, []),
+      element("div", { id: "resume-slot" }, []),
       element("nav", { className: ["book-home-actions"], ariaLabel: "开始阅读" }, [
         element("a", { href: `.${firstPage.url}`, className: ["book-start-reading"] }, [
           text(startLabel),
@@ -187,7 +319,9 @@ export function presentBook(tree, slug, book = manifest) {
     ]),
     element("figure", { className: ["book-home-cover"] }, [
       cover,
-      ...(coverCaption ? [element("figcaption", {}, coverCaption.children)] : []),
+      ...(coverCaption
+        ? [element("figcaption", { className: ["visually-hidden"] }, coverCaption.children)]
+        : []),
     ]),
   ])
   const directory = element(
@@ -195,17 +329,29 @@ export function presentBook(tree, slug, book = manifest) {
     { id: "book-directory", className: ["book-directory"], ariaLabel: "全书目录" },
     [
       element("h2", {}, [text("全书目录")]),
-      ...[...groups].map(([part, chapters], index) =>
-        element("section", { className: ["book-directory-part"], ariaLabel: part }, [
-          element("div", { className: ["book-part-heading"] }, [
-            element("span", { className: ["book-part-number"], ariaHidden: "true" }, [
-              text(String(index + 1).padStart(2, "0")),
+      ...[...groups].map(([part, chapters]) =>
+        element(
+          "section",
+          {
+            className: ["book-directory-part"],
+            ariaLabel: part === "前置" ? "开始阅读" : part === "收束" ? "回顾" : part,
+          },
+          [
+            element("div", { className: ["book-part-heading"] }, [
+              element("h2", {}, [
+                text(
+                  part === "前置"
+                    ? "开始阅读"
+                    : part === "收束"
+                      ? "全书回顾"
+                      : part.replace("：", " · "),
+                ),
+              ]),
             ]),
-            element("h2", {}, [text(part)]),
-          ]),
-          ...(partNotes.get(part) ?? []),
-          ...chapters,
-        ]),
+            ...(partNotes.get(part) ?? []),
+            ...chapters,
+          ],
+        ),
       ),
       ...pendingPart,
     ],
@@ -213,19 +359,69 @@ export function presentBook(tree, slug, book = manifest) {
   tree.children = [
     element("div", { className: ["book-home"] }, [
       hero,
-      practiceLinks(activities),
-      element("div", { className: ["book-home-introduction"] }, [
-        ...(notice ? [notice] : []),
-        ...remaining,
+      element("div", { className: ["home-library"] }, [
+        element("aside", { className: ["home-desk"], ariaLabel: "练习与导读" }, [
+          element("h2", {}, [text("动手练习")]),
+          practiceLinks(activities),
+          element("div", { className: ["book-home-introduction"] }, [
+            element("h3", {}, [text("怎么读这本书")]),
+            ...remaining,
+            ...(notice ? [notice] : []),
+          ]),
+        ]),
+        directory,
       ]),
-      directory,
     ]),
   ]
 }
 
-export const BookPresentation = () => ({
-  name: "BookPresentation",
-  htmlPlugins() {
-    return [() => (tree, file) => presentBook(tree, file.data.slug)]
-  },
-})
+// Keep amounts and their units together without changing the original text or its anchors.
+function formatParagraphs(node) {
+  if (!node.children) return
+  if (hasClass(node, "book-part-description")) {
+    const first = node.children[0]
+    if (first?.type === "text")
+      first.value = first.value.replace(/^第[一二三四五六七八九十]+部分\s+/, "")
+  }
+  if (
+    ["p", "em", "strong", "td", "th"].includes(node.tagName) &&
+    !hasClass(node, "book-part-description")
+  ) {
+    const re = /(\d+(?:\.\d+)?(?:万[元股家单]?|亿元?|元|%|％|家|股|年))/g
+    node.children = node.children.flatMap((child) => {
+      if (child.type !== "text") {
+        if (["strong", "em"].includes(child.tagName)) formatParagraphs(child)
+        return [child]
+      }
+      const parts = child.value.split(re)
+      if (parts.length === 1) return [child]
+      return parts.map((s, i) =>
+        i % 2 ? element("span", { className: ["unit-pair"] }, [text(s)]) : text(s),
+      )
+    })
+    return
+  }
+  if (!["code", "pre", "svg", "math"].includes(node.tagName))
+    node.children.forEach(formatParagraphs)
+}
+
+export const BookPresentation = () => {
+  const math = Latex({ renderEngine: "katex" })
+  return {
+    name: "BookPresentation",
+    markdownPlugins: math.markdownPlugins,
+    externalResources: mathResources,
+    htmlPlugins(ctx) {
+      return [
+        ...math.htmlPlugins(ctx),
+        () => async (tree, file) => {
+          presentBook(tree, file.data.slug)
+          if (file.data.slug === "index" && file.data.frontmatter)
+            file.data.frontmatter.title = manifest.title
+          await prepareIllustrations(tree)
+          formatParagraphs(tree)
+        },
+      ]
+    },
+  }
+}

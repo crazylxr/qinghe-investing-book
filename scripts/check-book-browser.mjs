@@ -95,7 +95,7 @@ for (const width of [375, 390, 1440]) {
           text: el.textContent,
           href: el.getAttribute("href"),
         })),
-        sidebar: [...document.querySelectorAll(".explorer-ul > li a.nav-file-title")].map(
+        sidebar: [...document.querySelectorAll(".reading-directory a.chapter-link")].map(
           (el) => el.textContent,
         ),
       }

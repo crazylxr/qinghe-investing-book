@@ -4,7 +4,8 @@ import { Artwork } from "./Artwork"
 import { Memo } from "./Memo"
 import { Pricing } from "./Pricing"
 import { Store } from "./Store"
-import { Icon } from "./common"
+import { ArrowLeft, Leaf } from "lucide-preact"
+import { Origin, route, type Page } from "./route"
 import "./practice.css"
 
 const pages = {
@@ -27,15 +28,12 @@ const pages = {
     question: "打开一份真实年报，找到证据，再写下什么会让你改变主意。",
   },
 }
-type Page = keyof typeof pages
-const current = (): Page =>
-  location.hash === "#valuation" ? "valuation" : location.hash === "#memo" ? "memo" : "shop"
 function App() {
-  const [page, setPage] = useState(current)
+  const [{ page, from, suffix }, navigate] = useState(() => route(location.hash))
   const info = pages[page]
   useEffect(() => {
     const change = () => {
-      setPage(current())
+      navigate(route(location.hash))
       window.scrollTo(0, 0)
       requestAnimationFrame(() => document.querySelector("h1")?.focus({ preventScroll: true }))
     }
@@ -46,23 +44,26 @@ function App() {
     document.title = info.heading + "｜用一家奶茶店学会股票投资"
   }, [info])
   return (
-    <>
+    <Origin.Provider value={from}>
       <header>
         <div class="wrap">
-          <a class="brand" href="/">
-            <span>叶</span>用一家奶茶店学会股票投资
+          <a class="brand" href="/" aria-label="青禾茶铺首页">
+            <span>
+              <Leaf size={21} strokeWidth={1.7} aria-hidden="true" />
+            </span>
+            青禾茶铺
           </a>
           <nav aria-label="动手练习">
             {(Object.keys(pages) as Page[]).map((id, index) => (
-              <a href={"#" + id} key={id} aria-current={page === id ? "page" : undefined}>
+              <a href={"#" + id + suffix} key={id} aria-current={page === id ? "page" : undefined}>
                 <i>0{index + 1}</i>
                 {pages[id].nav}
               </a>
             ))}
           </nav>
-          <a class="back" href="/#book-directory">
-            <Icon name="book" />
-            全书目录
+          <a class="back" href={from ? from.chapter.url + "#book-practice" : "/#book-directory"}>
+            <ArrowLeft aria-hidden="true" size={17} />
+            {from ? "返回" + from.chapter.name : "全书目录"}
           </a>
         </div>
       </header>
@@ -70,10 +71,16 @@ function App() {
         <div class="hero">
           <div>
             <div class="kicker">
-              动手练习 <span /> {info.meta}
+              {from ? "来自" + from.chapter.name : "动手练习"} <span /> {info.meta}
             </div>
             <h1 tabIndex={-1}>{info.heading}</h1>
             <p>{info.question}</p>
+            {page === "valuation" && (
+              <small class="scope">六年后的连锁店使用独立假设，不带入单店试算。</small>
+            )}
+            {page === "memo" && (
+              <small class="scope">草稿只保存在当前浏览器，换设备前请先导出。</small>
+            )}
           </div>
           <Artwork page={page} />
         </div>
@@ -91,7 +98,7 @@ function App() {
         《用一家奶茶店学会股票投资》{" "}
         <span>教学练习，青禾为虚构案例。所有试算均不构成投资建议。</span>
       </footer>
-    </>
+    </Origin.Provider>
   )
 }
 render(<App />, document.getElementById("practice")!)

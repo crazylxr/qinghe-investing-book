@@ -227,11 +227,8 @@ export function Pricing() {
               </button>
             ))}
           </div>
+          <p class="try-first">先把基准折现率从 9% 调到 10%，看看每股估值会怎样变化。</p>
           {field("wacc", "折现率", 4, 16)}
-          {field("growth", "长期增长率", 0, 6)}
-          {field("roic", "稳定期资本回报率", 4, 20)}
-          {field("first", "首年税后经营利润增长率", 0, 40)}
-          <div class="divider" />
           <Slider
             label="市场报价"
             unit="元/股"
@@ -241,19 +238,25 @@ export function Pricing() {
             value={price}
             set={quote}
           />
-          <Slider
-            label="预留安全边际"
-            unit="%"
-            min={0}
-            max={60}
-            step={1}
-            value={margin}
-            set={reserve}
-          />
-          <small class="help">
-            沿用{paths[input.path].name}
-            路径的后续增长和增量回报率。切换情景会重设上面四项，保留报价和预留比例。
-          </small>
+          <details class="extra-assumptions">
+            <summary>更多估值假设</summary>
+            {field("growth", "长期增长率", 0, 6)}
+            {field("roic", "稳定期资本回报率", 4, 20)}
+            {field("first", "首年税后经营利润增长率", 0, 40)}
+            <Slider
+              label="预留安全边际"
+              unit="%"
+              min={0}
+              max={60}
+              step={1}
+              value={margin}
+              set={reserve}
+            />
+            <small class="help">
+              沿用{paths[input.path].name}
+              路径的后续增长和增量回报率。切换情景会重设折现率、增长率和资本回报率，保留报价和预留比例。
+            </small>
+          </details>
         </Parameters>
         {result ? (
           <>

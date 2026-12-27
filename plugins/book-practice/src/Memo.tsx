@@ -6,7 +6,8 @@ import {
   audit,
   emptyDraft,
   markdown,
-  questions,
+  firstQuestions,
+  furtherQuestions,
   reports,
   summary,
   type CaseId,
@@ -62,6 +63,20 @@ function CashEntry({ id, draft, set, m }: Editor) {
   const [show, check] = useState(false)
   const report = id === "custom" ? null : reports[id]
   const errors = audit(id, draft)
+  const problems = Object.keys(errors) as CashField[]
+  const missing = problems.filter((k) => !draft[k].trim()).length
+  function verify() {
+    check(true)
+    const first = problems[0]
+    if (!first) return
+    const field = document.getElementById("cash-" + first)
+    const fold = field?.closest("details")
+    if (fold) fold.open = true
+    requestAnimationFrame(() => {
+      field?.focus({ preventScroll: true })
+      field?.scrollIntoView({ block: "center", behavior: "instant" })
+    })
+  }
   const cashField = (key: CashField, label: string, previous = false) => (
     <label class="field">
       {label}
@@ -72,10 +87,16 @@ function CashEntry({ id, draft, set, m }: Editor) {
         autoComplete="off"
         aria-label={(previous ? "上年" : "本期") + label}
         value={draft[key]}
+        id={"cash-" + key}
         aria-invalid={show && !!errors[key]}
+        aria-describedby={show && errors[key] ? "error-" + key : undefined}
         onInput={(e) => set(key, e.currentTarget.value)}
       />
-      {show && errors[key] && <small class="error">{errors[key]}</small>}
+      {show && errors[key] && (
+        <small class="error" id={"error-" + key}>
+          {errors[key]}
+        </small>
+      )}
     </label>
   )
   const period = (previous: boolean) => (
@@ -85,10 +106,16 @@ function CashEntry({ id, draft, set, m }: Editor) {
         {cashField(previous ? "priorEquipment" : "equipment", labels.equipment, previous)}
       </div>
       <p class="remainder">
-        两项相减{" "}
-        <b>
-          {amount((previous ? m.prior : m.cash).remainder)} {m.unit}
-        </b>
+        {(previous ? m.prior : m.cash).remainder === null ? (
+          "填完两行数字后，这里会显示差额。"
+        ) : (
+          <>
+            两项相减{" "}
+            <b>
+              {amount((previous ? m.prior : m.cash).remainder)} {m.unit}
+            </b>
+          </>
+        )}
       </p>
     </>
   )
@@ -102,6 +129,7 @@ function CashEntry({ id, draft, set, m }: Editor) {
                 {report.company} · {report.period}
               </b>
               <small>合并报表 · {report.unit}</small>
+              <small>{report.page}</small>
             </div>
             <a class="secondary" target="_blank" rel="noopener noreferrer" href={report.source}>
               打开{report.company}年报 <Icon name="external" />
@@ -109,9 +137,7 @@ function CashEntry({ id, draft, set, m }: Editor) {
           </div>
           <details>
             <summary>需要提示？查看原表位置</summary>
-            <p>
-              {report.page}。{report.location}
-            </p>
+            <p>{report.location}</p>
           </details>
         </div>
       ) : (
@@ -152,7 +178,7 @@ function CashEntry({ id, draft, set, m }: Editor) {
         )}
       </details>
       <div class="verify">
-        <button type="button" class="secondary" onClick={() => check(true)}>
+        <button type="button" class="secondary" onClick={verify}>
           <Icon name="check" />
           {report ? "核对取数" : "检查格式"}
         </button>
@@ -162,7 +188,9 @@ function CashEntry({ id, draft, set, m }: Editor) {
               ? report
                 ? "已与指定年报核对一致。"
                 : "数字格式通过。请自行核对原表和单位。"
-              : "请核对标记的数字和年份。")}
+              : missing
+                ? "还有" + ["", "一", "两", "三", "四"][missing] + "行没填，请补上标记的数字。"
+                : "请核对标记的数字、单位和年份。")}
         </div>
       </div>
       {show && report && (
@@ -189,39 +217,63 @@ function CashEntry({ id, draft, set, m }: Editor) {
   )
 }
 function Judgement({ draft, set, m }: Editor) {
+  const [expanded, expand] = useState(!m.compact)
+  const question = ([field, title, hint]: (typeof firstQuestions)[number]) => (
+    <label class="field writing" key={field}>
+      {title}
+      {field === "action" ? (
+        <select
+          aria-label={title}
+          value={draft.action}
+          onChange={(e) => set(field, e.currentTarget.value)}
+        >
+          <option value="">选择你的判断</option>
+          {actions.map((a) => (
+            <option value={a} key={a}>
+              {a}
+            </option>
+          ))}
+        </select>
+      ) : (
+        <textarea
+          aria-label={title}
+          rows={field === "valuation" ? 4 : 3}
+          value={draft[field]}
+          placeholder={hint}
+          onInput={(e) => set(field, e.currentTarget.value)}
+        />
+      )}
+    </label>
+  )
   return (
     <>
+      <h2>先用三句话写下判断</h2>
       <p class="insight">
-        {m.company} · {m.period}，经营现金扣除购置支出后为 {amount(m.cash.remainder)} {m.unit}。
-        {m.checked ? "请说明这些钱还有哪些用途。" : "取数尚待核对，可先记下疑点。"}
+        {m.cash.remainder === null ? (
+          "现金数据还没核对，可以先记疑点。"
+        ) : (
+          <>
+            {m.company} · {m.period}，经营现金扣除购置支出后为 {amount(m.cash.remainder)} {m.unit}。
+            {m.checked ? "这些钱还有哪些用途？" : "取数尚待核对，可先记下疑点。"}
+          </>
+        )}
       </p>
-      {questions.map(([field, title, hint]) => (
-        <label class="field writing" key={field}>
-          {title}
-          {field === "action" ? (
-            <select
-              aria-label={title}
-              value={draft.action}
-              onChange={(e) => set(field, e.currentTarget.value)}
-            >
-              <option value="">选择你的判断</option>
-              {actions.map((a) => (
-                <option value={a} key={a}>
-                  {a}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <textarea
-              aria-label={title}
-              rows={field === "valuation" ? 4 : 3}
-              value={draft[field]}
-              placeholder={hint}
-              onInput={(e) => set(field, e.currentTarget.value)}
-            />
-          )}
-        </label>
-      ))}
+      {firstQuestions.map(question)}
+      <details
+        class="extra-questions"
+        open={expanded}
+        onToggle={(e) => expand(e.currentTarget.open)}
+      >
+        <summary>
+          完整分析 <small>再写六项 · 选填</small>
+        </summary>
+        {furtherQuestions.map(question)}
+      </details>
+      <p class="help">
+        {m.compact
+          ? "写完三个问题就可以导出简版。填写更多分析后，会自动切换到完整版。"
+          : "你填写的完整分析会一起出现在备忘录里。"}
+      </p>
     </>
   )
 }
@@ -237,7 +289,7 @@ function download(m: Summary) {
   setTimeout(() => URL.revokeObjectURL(url), 30000)
 }
 
-function Preview({ m }: { m: Summary }) {
+function Preview({ m, resume }: { m: Summary; resume: () => void }) {
   const [message, announce] = useState("")
   const copy = async () => {
     try {
@@ -250,17 +302,23 @@ function Preview({ m }: { m: Summary }) {
   return (
     <>
       <div class="preview-actions">
-        <button class="primary" onClick={() => download(m)}>
-          <Icon name="download" />
-          下载 Markdown
+        {!m.complete && (
+          <button class="primary" onClick={resume}>
+            <Icon name="edit" />
+            继续补充
+          </button>
+        )}
+        <button class={m.complete ? "primary" : "secondary"} onClick={() => window.print()}>
+          <Icon name="print" />
+          打印 / 存为 PDF
         </button>
         <button class="secondary" onClick={copy}>
           <Icon name="copy" />
           复制全文
         </button>
-        <button class="secondary" onClick={() => window.print()}>
-          <Icon name="print" />
-          打印 / 存为 PDF
+        <button class="text-button" onClick={() => download(m)}>
+          <Icon name="download" />
+          下载 Markdown
         </button>
         {message && <small role="status">{message}</small>}
       </div>
@@ -357,7 +415,7 @@ export function Memo() {
           ) : step === 1 ? (
             <Judgement {...editor} />
           ) : (
-            <Preview m={m} />
+            <Preview m={m} resume={() => go(m.checklist.find(([, ok]) => !ok)?.[2] ?? 1)} />
           )}
           <div class="actions">
             {step > 0 && (
@@ -374,7 +432,7 @@ export function Memo() {
         </section>
         <aside class="panel checklist">
           <div class="row">
-            <h2>作业进度</h2>
+            <h2>{m.compact ? "简版" : "完整版"}进度</h2>
             <b>
               {count} / {m.checklist.length}
             </b>

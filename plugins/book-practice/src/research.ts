@@ -108,6 +108,10 @@ export const questions = [
   ["condition", "什么情况会让你改变决定？", "写一个可观察的指标、期限和对应行动。"],
   ["review", "下次复核", "写下日期或触发事件，以及要查的资料。"],
 ] as const
+const core = new Set(["business", "evidence", "condition"])
+export const firstQuestions = questions.filter(([key]) => core.has(key))
+export const furtherQuestions = questions.filter(([key]) => !core.has(key))
+export const hasAnalysis = (draft: Draft) => furtherQuestions.some(([key]) => draft[key].trim())
 export const actions = [
   "继续调查",
   "列入观察",
@@ -128,14 +132,20 @@ export function summary(id: CaseId, d: Draft) {
   const logged =
     !!d.date && !!(report || [d.company, d.period, d.unit, d.source].every((x) => x.trim()))
   const checked = Object.keys(audit(id, d)).length === 0
-  const checklist = [
+  const compact = !hasAnalysis(d)
+  const base = [
     ["报告与来源", logged, 0],
     ["两行现金数据", checked, 0],
     ["生意与证据", !!(d.business.trim() && d.evidence.trim()), 1],
-    ["现金与反证", !!(d.meaning.trim() && d.risk.trim()), 1],
-    ["估值与判断", !!(d.valuation.trim() && d.action && d.reason.trim()), 1],
-    ["证伪与复核", !!(d.condition.trim() && d.review.trim()), 1],
   ] as const
+  const checklist = compact
+    ? [...base, ["改变判断的条件", !!d.condition.trim(), 1] as const]
+    : ([
+        ...base,
+        ["现金与反证", !!(d.meaning.trim() && d.risk.trim()), 1],
+        ["估值与判断", !!(d.valuation.trim() && d.action && d.reason.trim()), 1],
+        ["证伪与复核", !!(d.condition.trim() && d.review.trim()), 1],
+      ] as const)
   const complete = checklist.every(([, ok]) => ok)
   const cash = calculateCash(d.net, d.equipment)
   const prior = calculateCash(d.priorNet, d.priorEquipment)
@@ -171,13 +181,20 @@ export function summary(id: CaseId, d: Draft) {
         .filter(Boolean)
         .join("\n"),
     ],
-    ...questions.map(([key, label]) => [label, d[key].trim() || "待填"]),
+    ...(compact ? firstQuestions : questions).map(([key, label]) => [
+      label,
+      d[key].trim() || "待填",
+    ]),
   ]
-  const title = company + " · 投资备忘录" + (complete ? "" : "（草稿）")
+  const title =
+    company +
+    " · 投资备忘录" +
+    (compact ? (complete ? "（简版）" : "（简版草稿）") : complete ? "" : "（草稿）")
   return {
     company,
     title,
     complete,
+    compact,
     checklist,
     paragraphs,
     cash,

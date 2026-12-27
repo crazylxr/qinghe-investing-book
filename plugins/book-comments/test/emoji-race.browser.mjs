@@ -113,7 +113,10 @@ for (const navigate of [false, true]) {
         await page.goForward()
         await assertStyledComments(page, "chapter-04")
         for (const layout of ["three", "two", "focus"]) {
+          await page.getByRole("button", { name: "阅读设置", exact: true }).click()
           await page.locator(`[data-layout-choice="${layout}"]`).click()
+          await page.getByRole("button", { name: "关闭阅读设置" }).click()
+          assert.equal(await page.locator("html").getAttribute("data-reading-layout"), layout)
           await assertStyledComments(page, "chapter-04")
         }
         await page.setViewportSize({ width: 390, height: 844 })

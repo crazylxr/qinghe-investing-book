@@ -1579,3 +1579,91 @@ progress::-webkit-progress-value {
     font-size: 14px;
   }
 }
+
+/* Keep the same visual landmarks on both sides of a chapter exercise. */
+.brand {
+  font: 700 20px/1.3 var(--serif);
+  letter-spacing: 0.065em;
+}
+.brand span {
+  background: #163f35;
+}
+.hero > div {
+  width: 59%;
+}
+.hero .scope {
+  display: block;
+  max-width: 41em;
+  margin-top: 6px;
+  font: 14px/1.7 var(--sans);
+  color: var(--muted);
+  text-wrap: pretty;
+}
+.try-first {
+  font-size: 14px;
+  line-height: 1.75;
+  margin: 12px 0;
+  color: var(--muted);
+}
+.extra-assumptions[open] {
+  padding-bottom: 12px;
+}
+.report small {
+  display: block;
+}
+.extra-questions {
+  margin: 22px 0 8px;
+  padding: 6px 16px;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.extra-questions summary {
+  color: var(--ink);
+}
+.extra-questions summary small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.extra-questions[open] {
+  padding-bottom: 18px;
+}
+.extra-questions .field:not(:last-child) {
+  margin-bottom: 16px;
+}
+.reading.chapter-return a {
+  font-size: 15px;
+}
+@media (max-width: 850px) {
+  .brand {
+    font-size: 17px;
+  }
+  .hero > div {
+    width: 100%;
+  }
+  .hero .scope,
+  .hero p {
+    max-width: 58%;
+  }
+  .hero .scope {
+    font-size: 13px;
+    line-height: 1.65;
+  }
+}
+@media (max-width: 560px) {
+  .hero .scope {
+    margin-top: 8px;
+  }
+  .chapter-return > div {
+    align-self: flex-start;
+  }
+  .chapter-return .primary {
+    min-height: 48px;
+  }
+  .extra-questions {
+    padding-inline: 10px;
+  }
+  .extra-questions summary {
+    gap: 10px;
+  }
+}

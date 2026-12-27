@@ -29,6 +29,7 @@
     "test:comments:browser": "node --test plugins/book-comments/test/emoji-race.browser.mjs",
     "prebuild": "npm run prepare:comments && npm run install-plugins",
     "test:book": "node --import tsx --test scripts/*.test.mjs plugins/book-practice/test/*.test.mjs",
+    "test:reader:browser": "node --test scripts/reader.browser.mjs",
     "test:practice:browser": "node --test plugins/book-practice/test/practice.browser.mjs"
   },
   "engines": {
@@ -108,7 +109,9 @@
     "hast-util-from-html": "^2.0.0",
     "hast-util-to-jsx-runtime": "^2.3.6",
     "isomorphic-git": "^1.36.3",
+    "katex": "0.16.45",
     "lightningcss": "^1.31.1",
+    "lucide-preact": "1.96.0",
     "micromorph": "^0.4.5",
     "minimatch": "^10.1.1",
     "preact": "^10.28.2",

@@ -60,6 +60,9 @@ jobs:
           npm run test:comments
           npm run test:comments:browser
 
+      - name: Test reading, search, notes and chapter return
+        run: npm run test:reader:browser
+
       - name: Test interactive book exercises
         run: npm run test:practice:browser
 

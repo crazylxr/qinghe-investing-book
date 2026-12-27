@@ -1,54 +1,7 @@
 import assert from "node:assert/strict"
-import test, { after, before } from "node:test"
-import { once } from "node:events"
-import http from "node:http"
-import { fileURLToPath } from "node:url"
-import { chromium } from "playwright"
-import handler from "serve-handler"
+import test from "node:test"
+import { open, origin } from "../../../scripts/book-browser.mjs"
 
-let origin, browser, server
-before(async () => {
-  const root = fileURLToPath(new URL("../../../public/", import.meta.url))
-  server = http.createServer((req, res) => handler(req, res, { public: root, cleanUrls: true }))
-  server.listen(0, "127.0.0.1")
-  await once(server, "listening")
-  origin = "http://127.0.0.1:" + server.address().port
-  browser = await chromium.launch({ channel: "chrome", headless: true })
-})
-after(async () => {
-  await browser?.close()
-  server?.close()
-})
-async function open(t, url, width = 1366) {
-  const page = await browser.newPage({ viewport: { width, height: 860 } })
-  page.setDefaultTimeout(10000)
-  const errors = []
-  page.on("pageerror", (e) => errors.push(e.message))
-  await page.route("**/*", (r) => {
-    const url = new URL(r.request().url())
-    if (url.origin === origin) return r.continue()
-    // Paging past the chapter footer can start Twikoo. Serve its read-only calls locally.
-    if (url.pathname === "/.netlify/functions/twikoo") {
-      const event = r.request().postDataJSON()?.event
-      if (event === "GET_CONFIG" || event === "COMMENT_GET") {
-        const data = event === "GET_CONFIG" ? { VERSION: "1.6.44", SHOW_EMOTION: "false" } : []
-        return r.fulfill({
-          headers: { "access-control-allow-origin": "*" },
-          json: { data, count: 0, more: false },
-        })
-      }
-    }
-    return r.abort()
-  })
-  t.after(async () => {
-    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)
-    await page.close()
-    assert.deepEqual(errors, [])
-    assert.ok(overflow <= 1, "No horizontal page overflow")
-  })
-  await page.goto(origin + url, { waitUntil: "domcontentloaded" })
-  return page
-}
 test("读者从静态目录直达单店，改变销量，看到年度现金与开店缺口并复原", async (t) => {
   const p = await open(t, "/")
   const links = p.locator("article a[data-router-ignore][href*='practice/']")
@@ -83,6 +36,7 @@ test("从第 10 章打开估值，改折现率、长期增长、报价与路径�
   assert.match(await result.innerText(), /29\.02/)
   await set("市场报价", "45")
   assert.match(await result.innerText(), /29\.02/)
+  await p.getByText("更多估值假设").click()
   await set("长期增长率", "5")
   await set("折现率", "5")
   assert.match(await result.innerText(), /低于折现率/)
@@ -129,6 +83,7 @@ test("读者能独立完成毕业作业，重载和切换公司保留草稿，�
   await button("写下判断").click()
   await field("这家公司靠什么赚钱？").fill("用供货和服务获取收入")
   await field("最有力的证据").fill("核对报告分部收入")
+  await p.locator("summary").filter({ hasText: "完整分析" }).click()
   await field("利润和现金之间，还差什么？").fill("再核对租约和负债")
   await field("最强的反证").fill("新店影响老店")
   await field("估值、报价与假设").fill("尚待确认维持投入，不估价")
@@ -207,4 +162,43 @@ test("存储被禁用时，说明风险并允许自选公司完成本次记录",
   await p.getByRole("link", { name: /毕业作业/ }).click()
   await p.locator(".memo-preview").waitFor()
   assert.equal(await p.locator(".memo-preview").innerText(), result)
+})
+
+test("核对错误能读出并找回首行，三问简版能单独完成、打印、导出", async (t) => {
+  const p = await open(t, "/practice/#memo--chapter-11", 390)
+  const button = (name) => p.getByRole("button", { name, exact: true })
+  const first = p.getByLabel("本期经营活动现金流量净额", { exact: true })
+  await button("核对取数").click()
+  await p.getByText(/还有两行没填/).waitFor()
+  await p.waitForFunction(() => document.activeElement.id === "cash-net")
+  const error = await first.getAttribute("aria-describedby")
+  assert.match(await p.locator("#" + error).innerText(), /空白不等于零/)
+  await button("写下判断").click()
+  assert.equal(await p.locator(".workbook textarea:visible").count(), 3)
+  assert.match(await p.locator(".workbook").innerText(), /现金数据还没核对/)
+  assert.doesNotMatch(await p.locator(".workbook").innerText(), /待核对 人民币/)
+  await button("预览备忘录").click()
+  await button("继续补充").click()
+  await first.fill("1320566")
+  await p.getByLabel("本期购置物业、厂房和设备支出", { exact: true }).fill("449095")
+  await button("写下判断").click()
+  await p.getByLabel("这家公司靠什么赚钱？").fill("供货服务")
+  await p.getByLabel("最有力的证据").fill("分部收入")
+  await p.getByLabel("什么情况会让你改变决定？").fill("同店下滑则重新核实")
+  await button("预览备忘录").click()
+  await p.getByRole("heading", { name: "古茗控股 · 投资备忘录（简版）" }).waitFor()
+  const save = p.waitForEvent("download")
+  await button("下载 Markdown").click()
+  const text = await (await import("node:fs/promises")).readFile(await (await save).path(), "utf8")
+  assert.match(text, /871,471[\s\S]*同店下滑则重新核实/)
+  assert.doesNotMatch(text, /草稿|待填/)
+  await p.emulateMedia({ media: "print" })
+  assert.ok(await p.locator(".memo-preview").isVisible())
+  assert.ok(!(await p.locator(".stepnav").isVisible()))
+  const pdf = await p.pdf({ format: "A4" })
+  assert.ok(pdf.length > 1000)
+  await p.emulateMedia({ media: "screen" })
+  assert.equal(await p.locator("header .back").getAttribute("href"), "/chapter-11#book-practice")
+  await p.getByRole("link", { name: /继续阅读结语/ }).click()
+  await p.waitForURL(/conclusion$/)
 })
