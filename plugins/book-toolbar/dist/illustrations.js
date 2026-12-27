@@ -1,4 +1,4 @@
-import { mkdir, readFile } from "node:fs/promises"
+import { mkdir, readFile, readdir } from "node:fs/promises"
 import { join } from "node:path"
 import sharp from "sharp"
 
@@ -24,12 +24,25 @@ function illustrations(tree) {
   visit(tree)
   return result
 }
-async function original(name) {
-  return sharp(await readFile(new URL(encodeURIComponent(name), sourceRoot)))
+// Quartz normalizes public asset URLs to lowercase after the presentation
+// transform. Always read the matching source spelling on case-sensitive hosts.
+export function resolveIllustration(name, sources) {
+  const matches = sources.filter(
+    (file) => file.normalize().toLowerCase() === name.normalize().toLowerCase(),
+  )
+  if (matches.length !== 1) throw new Error("Expected one source illustration for " + name)
+  return matches[0]
+}
+async function original(name, sources) {
+  const filename = resolveIllustration(name, sources)
+  return sharp(await readFile(new URL(encodeURIComponent(filename), sourceRoot)))
 }
 export async function prepareIllustrations(tree) {
-  for (const { img, name, id } of illustrations(tree)) {
-    const { width, height } = await (await original(name)).metadata()
+  const pictures = illustrations(tree)
+  if (!pictures.length) return
+  const sources = await readdir(sourceRoot)
+  for (const { img, name, id } of pictures) {
+    const { width, height } = await (await original(name, sources)).metadata()
     Object.assign(img, {
       width,
       height,
@@ -58,8 +71,9 @@ export async function* emitIllustrations(root, content) {
   const files = new Map(
     content.flatMap(([tree]) => illustrations(tree).map(({ id, name }) => [id, name])),
   )
+  const sources = await readdir(sourceRoot)
   for (const [id, name] of files) {
-    const scene = await original(name)
+    const scene = await original(name, sources)
     if (isDiagram(id)) {
       const out = join(folder, diagramFile(id))
       await scene.webp({ lossless: true, effort: 4 }).toFile(out)

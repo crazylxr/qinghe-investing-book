@@ -9,6 +9,7 @@ import { fromHtml } from "hast-util-from-html"
 import { ObsidianFlavoredMarkdown } from "@quartz-community/obsidian-flavored-markdown"
 import { GitHubFlavoredMarkdown } from "@quartz-community/github-flavored-markdown"
 import { presentBook } from "../plugins/book-toolbar/dist/presentation.js"
+import { resolveIllustration } from "../plugins/book-toolbar/dist/illustrations.js"
 import manifest from "../book.manifest.json" with { type: "json" }
 
 const walk = (node) => [node, ...(node.children ?? []).flatMap(walk)]
@@ -113,4 +114,15 @@ test("revision styling only marks the injected notice, leaving real warnings and
     (name) => name !== "book-revision-notice",
   )
   assert.deepEqual(tree, before)
+})
+
+test("Quartz 转为小写的图片链接在区分大小写的主机仍对应唯一原图", async () => {
+  const files = await fs.readdir(new URL("../content/assets/", import.meta.url))
+  const pngs = files.filter((name) => /^\d\d-.*\.png$/i.test(name))
+  assert.ok(pngs.some((name) => name !== name.toLowerCase()))
+  for (const source of pngs) {
+    assert.equal(resolveIllustration(source.toLowerCase(), files), source)
+  }
+  assert.throws(() => resolveIllustration("a.png", ["A.png", "a.png"]))
+  assert.throws(() => resolveIllustration("unknown.png", files))
 })
