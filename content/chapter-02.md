@@ -300,10 +300,6 @@ Costco FY2025截至2025年8月31日。该年确认会员费收入53.23亿美元�
 
 [^2]: Costco Wholesale Corporation, *Fiscal 2025 Form 10-K*, fiscal year ended August 31, 2025：Item 7会员费、合并资产负债表及Note 1 Revenue Recognition。会员费收入5,323百万美元、期末递延会员费2,854百万美元，正文换算为亿美元；扣除退款后按会员期间确认收入。[SEC官方文件](https://www.sec.gov/Archives/edgar/data/909832/000090983225000101/cost-20250831.htm)。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./chapter-01">← 第一章：一杯奶茶，是怎样变成一门生意的？</a></span>
 <a href="./">返回完整目录</a>

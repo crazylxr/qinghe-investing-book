@@ -262,10 +262,6 @@ SEC的2020年二季度末13F信息表中不再列示上述四家航空公司，�
 
 [^3]: Berkshire Hathaway Inc., *2020 Annual Report*, year ended December 31, 2020：合并现金流量表第93页披露出售权益证券现金收入38,756百万美元；Note 4第106页披露2020年已售证券税前投资损失14,036百万美元。该损失以出售价格相对年初公允价值或年内购买日公允价值计量，并非相对原始成本的交易亏损；同一附注披露按税务成本计量的应税收益约6,200百万美元。上述年度总额覆盖全部权益证券出售，不能全额归因于航空股。[Berkshire官方年报](https://www.berkshirehathaway.com/2020ar/2020ar.pdf)。Berkshire Hathaway 2020Q2 Form 13F信息表，报告日2020-06-30，不再列示上述四家航空公司；[SEC信息表](https://www.sec.gov/Archives/edgar/data/1067983/000095012320009058/xslForm13F_X01/960.xml)。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./chapter-10">← 第十章：我到底应该用多少钱买下这家奶茶店？</a></span>
 <a href="./">返回完整目录</a>

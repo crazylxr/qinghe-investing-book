@@ -254,10 +254,6 @@ Hermès International的2024财年截至2024年12月31日，报告币种为欧�
 
 [^4]: California Public Utilities Commission, *Decisions and Resolutions applied to all investor-owned water utilities*, “Decision 23-06-025 & 24-12-007: Cost of Capital”，检索于2026-08-30：一般费率案件与资本成本程序的作用，以及获准回报并不保证实际实现。[CPUC官方页面](https://webproda.cpuc.ca.gov/about-cpuc/divisions/water-division/decisions-and-resolutions-applied-to-all-investor-owned-water-utilities-section)。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./chapter-05">← 第五章：隔壁也开了一家奶茶店，你的高利润还能维持多久？</a></span>
 <a href="./">返回完整目录</a>

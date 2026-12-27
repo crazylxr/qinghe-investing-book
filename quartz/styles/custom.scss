@@ -1077,7 +1077,6 @@ html body:has(.book-home) .center > article {
 .center > article .book-practice {
   display: grid;
   margin: 32px 0 0;
-  border-block: 1px solid var(--line);
   font: 500 15px/1.55 var(--book-sans);
   background: rgba(58, 125, 107, 0.045);
 }

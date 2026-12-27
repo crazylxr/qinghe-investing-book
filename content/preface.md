@@ -63,10 +63,6 @@ description: 前言：老板开价80万，这家奶茶店你买吗？｜《用�
 
 现在，先走进那家还没打烊的小店。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./">← 完整目录</a></span>
 <a href="./">返回完整目录</a>

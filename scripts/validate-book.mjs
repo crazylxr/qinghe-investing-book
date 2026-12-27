@@ -119,6 +119,10 @@ try {
     const stat = await fs.stat(htmlPath)
     assert(stat.size > 10_000, `${htmlName} 不是完整内容页或发生了重定向循环`)
     const html = await fs.readFile(htmlPath, "utf8")
+    assert(
+      !/<hr\b[^>]*>\s*<nav\b[^>]*class="book-(?:pagination|practice)"/i.test(html),
+      `${htmlName} 章末导航前存在多余的分隔线`,
+    )
     const keys = [...html.matchAll(/data-comment-path="([^"]+)"/g)].map((match) => match[1])
     const commentsEnabled = commentsPlugin && commentsPlugin.enabled !== false
     const expected = commentsEnabled

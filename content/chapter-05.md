@@ -190,10 +190,6 @@ The Coca-Cola Company的FY2025截至2025年12月31日。公司披露，带有其
 
 [^2]: The Coca-Cola Company, *Fiscal 2025 Form 10-K*, fiscal year ended December 31, 2025：Item 1 “Business”第3—5页，Item 7第43—44页及相关风险因素。[SEC官方文件](https://www.sec.gov/Archives/edgar/data/21344/000162828026010047/ko-20251231.htm)。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./chapter-04">← 第四章：为什么有的奶茶店越开越赚钱，有的越开越亏？</a></span>
 <a href="./">返回完整目录</a>

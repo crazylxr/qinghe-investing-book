@@ -27,10 +27,14 @@ function injectRevisionNotice(body, notice) {
 }
 
 function removeSourceNavigation(body) {
-  return body
-    .split(/\r?\n/)
-    .filter((line) => !/^(?:上一[章节页]|下一[章节页]|返回)[：:]/.test(line.trim()))
+  const isNavigation = (line) => /^(?:上一[章节页]|下一[章节页]|返回)[：:]/.test(line.trim())
+  const lines = body.trimEnd().split(/\r?\n/)
+  const content = lines
+    .filter((line) => !isNavigation(line))
     .join("\n")
+    .trimEnd()
+  // Only the standalone rule above the manuscript's footer belongs to the old navigation.
+  return isNavigation(lines.at(-1)) ? content.replace(/\n[ \t]*\n[ \t]*---$/, "") : content
 }
 
 function publicHref(entry) {
@@ -56,7 +60,7 @@ export function buildNavigation(entry, published) {
   const nextLink = next
     ? `<a href="${publicHref(next)}">${escapeHtml(next.label)} →</a>`
     : '<a href="./">全书读毕 · 回到目录 →</a>'
-  return `\n\n---\n\n<nav class="book-pagination" aria-label="章节导航">\n<span>${previousLink}</span>\n<a href="./">返回完整目录</a>\n<span>${nextLink}</span>\n</nav>\n`
+  return `\n\n<nav class="book-pagination" aria-label="章节导航">\n<span>${previousLink}</span>\n<a href="./">返回完整目录</a>\n<span>${nextLink}</span>\n</nav>\n`
 }
 
 async function locateAttachmentRoot(sourceRoot) {

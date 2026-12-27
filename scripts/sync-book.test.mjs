@@ -64,6 +64,26 @@ test("derive counts and navigate through conclusion and all appendices", async (
   assert.doesNotMatch(last, /即将补充/)
 })
 
+test("keep body rules but let the chapter navigation draw its own divider", async (t) => {
+  const f = await fixture(t)
+  await fs.appendFile(
+    path.join(f.sourceRoot, "chapter-11.md"),
+    "\n第一段。\n\n---\n\n最后一段。\n\n---\n\n返回：[[home]]　｜　下一章：[[conclusion]]\n",
+  )
+  await fs.appendFile(
+    path.join(f.sourceRoot, "home.md"),
+    "\n目录上半部分。\n\n---\n\n目录下半部分。\n",
+  )
+  await syncBook(f)
+  const read = (name) => fs.readFile(path.join(f.projectRoot, "content", name), "utf8")
+  assert.match(await read("index.md"), /目录上半部分。\n\n---\n\n目录下半部分。/)
+  assert.match(
+    await read("chapter-11.md"),
+    /第一段。\n\n---\n\n最后一段。\n\n<nav class="book-pagination"/,
+  )
+  assert.doesNotMatch(await read("conclusion.md"), /\n---\s*<nav class="book-pagination"/)
+})
+
 for (const missing of ["source", "image"])
   test(`missing ${missing} leaves previous snapshot and assets intact`, async (t) => {
     const f = await fixture(t)

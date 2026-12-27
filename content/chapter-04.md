@@ -229,10 +229,6 @@ $$
 
 [^2]: Luckin Coffee Inc., *FY2024 Results*, 第4—5页“Key Definitions”；同店销售门店须在比较期开始时已营业、期末前未关闭，并在本期与可比期内每月平均至少营业15天。年度报告期及公司业务口径另见*FY2024 Form 20-F*。[SEC官方年报](https://www.sec.gov/Archives/edgar/data/1767582/000141057825000546/lk-20241231x20f.htm)。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./chapter-03">← 第三章：奶茶店赚到的钱，能不能继续生出更多的钱？</a></span>
 <a href="./">返回完整目录</a>

@@ -269,10 +269,6 @@ FCFF属于债权人与股东共同分享，因此配**加权平均资本成本�
 
 [^2]: Aswath Damodaran, [Terminal Value](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/littlebook/terminalvalue.htm)，说明稳定增长与再投资率、资本回报的约束，以及资本回报等于资本成本时增长的价值效应。本书采用明确的年末投入、次年增量利润时点；逐年公式见附录C。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./chapter-09">← 第九章：这家奶茶店明明很好，为什么买入后还是亏钱？</a></span>
 <a href="./">返回完整目录</a>

@@ -158,10 +158,6 @@ description: 序章：如果我真的要买下一家奶茶店｜《用一家奶�
 > [!note] 本章数据说明
 > 青禾茶铺和交易都是虚构的。此时你只有老板的说法，还没看到原始账目。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./preface">← 前言：老板开价80万，这家奶茶店你买吗？</a></span>
 <a href="./">返回完整目录</a>

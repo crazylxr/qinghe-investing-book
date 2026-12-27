@@ -92,10 +92,6 @@ description: 附录D：普通框架失效时怎么办｜《用一家奶茶店学
 [^4]: Aswath Damodaran, [Commodity company characteristics](https://pages.stern.nyu.edu/adamodar/New_Home_Page/littlebook/commoditycompanies.htm)及[Valuing Cyclical and Commodity Companies](https://pages.stern.nyu.edu/~adamodar/pdfiles/papers/commodity.pdf)，价格周期、正常化与有限资源问题。
 [^5]: Aswath Damodaran, [Young growth companies: Value Drivers](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/littlebook/younggrowthvaluedrivers.htm)，规模、利润率、再投资与失败风险。本文为方法边界说明，未对具体行业或证券给出投资结论。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./appendix-c">← 附录C：估值工具箱</a></span>
 <a href="./">返回完整目录</a>

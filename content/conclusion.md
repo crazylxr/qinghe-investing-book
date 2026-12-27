@@ -84,10 +84,6 @@ description: 结语：从买下一家店，到拥有一家公司的部分未来�
 
 第一步，有时就是再来一趟。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./chapter-11">← 第十一章：我已经买下这家奶茶店，什么时候应该卖掉？</a></span>
 <a href="./">返回完整目录</a>

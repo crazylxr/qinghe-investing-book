@@ -278,10 +278,6 @@ American Airlines Group的2024财年截至2024年12月31日，报告币种为美
 
 [^4]: American Airlines Group Inc., *Fiscal 2024 Form 10-K*，Item 7第72—75页及Note 5第105—106页。[SEC官方文件](https://www.sec.gov/Archives/edgar/data/6201/000000620125000010/aal-20241231.htm)。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./chapter-06">← 第六章：一杯奶茶到底该卖10元还是30元？</a></span>
 <a href="./">返回完整目录</a>

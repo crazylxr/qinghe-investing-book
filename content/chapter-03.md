@@ -283,10 +283,6 @@ B的经营没有变好，净利润反而更低，ROE却从9.6%升到20.8%。原�
 
 [^2]: Berkshire Hathaway Inc., *2007 Shareholder Letter*, “Businesses – The Great, the Good and the Gruesome”，第6—7页。[官方PDF](https://www.berkshirehathaway.com/letters/2007ltr.pdf)。本文的205%是作者用8,200万美元税前利润除以4,000万美元经营所需资本的静态计算，不是税后、平均资本口径的ROIC。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./chapter-02">← 第二章：奶茶店一年赚了10万，为什么账上却没钱？</a></span>
 <a href="./">返回完整目录</a>

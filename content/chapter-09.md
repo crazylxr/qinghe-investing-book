@@ -296,10 +296,6 @@ FY2001年报展示了这种变化。收入仍由189.3亿美元增至222.9亿美�
 
 [^2]: Cisco Systems, Inc., *2001 Annual Report*，财年截至2001年7月28日，第3页用于收入、pro forma利润、GAAP亏损与同比变化，第13—14页用于口径调节，印刷页第47页用于季度收盘价区间。不能把价格下移全部归因于PE压缩，也不据此书写精确长期回本年份。[Cisco官方文件](https://www.cisco.com/c/dam/en_us/about/ac49/ac20/downloads/annualreport/ar2001/pdf/AR.pdf)。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./chapter-08">← 第八章：赚到的钱，该继续开店还是分给股东？</a></span>
 <a href="./">返回完整目录</a>

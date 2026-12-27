@@ -244,10 +244,6 @@ WACC=8%，稳定g=3.5%，稳定ROIC=10%。
 
 [^1]: Aswath Damodaran, [Terminal Value](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/littlebook/terminalvalue.htm)。稳定期公式与价值效应的方法来源；本书逐年数据、情景与前向时点为明确披露的教学设定。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./appendix-b">← 附录B：核心指标与口径速查表</a></span>
 <a href="./">返回完整目录</a>

@@ -266,10 +266,6 @@ $$
 
 [^4]: Apple Inc., *Fiscal 2024 Form 10-K*，报告期截至2024年9月28日，现金流量表第33页、股东权益变动表第32页、Item 5第19页与Note 10第43页。949.49亿美元为回购现金支出，958.46亿美元为股东权益变动表金额；股份变化与计划不设最低购买量亦为公司披露。[SEC官方文件](https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm)。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./chapter-07">← 第七章：奶茶店借了80万开店，是聪明还是危险？</a></span>
 <a href="./">返回完整目录</a>

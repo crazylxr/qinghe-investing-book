@@ -114,10 +114,6 @@ description: 附录A：如果真要买一家奶茶店——实地尽调清单｜
 
 [^1]: 国家市场监督管理总局，[《食品经营许可和备案管理办法》](https://www.samr.gov.cn/zw/zfxxgk/fdzdgknr/fgs/art/2023/art_91a91c26ae464a2f898952d5b84f62c6.html)，2023年公布，重点核对第二十八、二十九条，查阅于2026年12月26日。本附录没有据此推断某一具体收购方案已经合规。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./conclusion">← 结语：从买下一家店，到拥有一家公司的部分未来</a></span>
 <a href="./">返回完整目录</a>

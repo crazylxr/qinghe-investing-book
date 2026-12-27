@@ -233,10 +233,6 @@ $$
 
 [^2]: Starbucks Corporation, *Fiscal 2025 Form 10-K*, fiscal year ended September 28, 2025, Item 1 “Company-operated Stores / Licensed Stores”与Item 7收入表。83%和12%为公司披露的总净收入占比；授权经营方承担运营成本和资本投入亦为公司披露。[SEC文件](https://www.sec.gov/Archives/edgar/data/829224/000082922425000114/sbux-20250928.htm)。
 
----
-
----
-
 <nav class="book-pagination" aria-label="章节导航">
 <span><a href="./chapter-00">← 序章：如果我真的要买下一家奶茶店</a></span>
 <a href="./">返回完整目录</a>
