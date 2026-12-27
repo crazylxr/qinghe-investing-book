@@ -60,6 +60,9 @@ jobs:
           npm run test:comments
           npm run test:comments:browser
 
+      - name: Test interactive book exercises
+        run: npm run test:practice:browser
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
 

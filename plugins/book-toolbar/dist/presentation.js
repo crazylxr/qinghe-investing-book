@@ -34,11 +34,66 @@ function chapterSlug(heading) {
   return link?.properties.href.replace(/^(?:\.\/|\/)/, "").replace(/(?:\.html)?(?:#.*)?$/, "")
 }
 
+const activities = [
+  {
+    id: "shop",
+    number: "01",
+    title: "经营模拟器",
+    question: "少卖一成，一年还能留下多少钱？",
+    chapters: ["chapter-01", "chapter-02", "chapter-06", "chapter-07", "appendix-a"],
+  },
+  {
+    id: "valuation",
+    number: "02",
+    title: "估值计算器",
+    question: "青禾每股 30 元，贵不贵？",
+    chapters: ["chapter-09", "chapter-10", "appendix-c"],
+  },
+  {
+    id: "memo",
+    number: "03",
+    title: "真实公司毕业作业",
+    question: "读一份年报，写下投资判断。",
+    chapters: ["chapter-11", "conclusion", "appendix-e"],
+  },
+]
+function practiceLinks(items) {
+  return element(
+    "nav",
+    { id: "book-practice", className: ["book-practice"], ariaLabel: "动手练习" },
+    items.map(({ id, number, title, question }) =>
+      element(
+        "a",
+        { href: "./practice/#" + id, dataRouterIgnore: "", className: ["practice-link"] },
+        [
+          element("span", { className: ["practice-number"] }, [text(number)]),
+          element("span", { className: ["practice-title"] }, [
+            element("strong", {}, [text(title)]),
+            element("small", {}, [text(question)]),
+          ]),
+          element("span", { ariaHidden: "true" }, [text("→")]),
+        ],
+      ),
+    ),
+  )
+}
+
 /** Rearrange existing HAST nodes, so prose, links, images and anchor IDs survive intact. */
 export function presentBook(tree, slug, book = manifest) {
   if (tree.children.some((node) => hasClass(node, "book-home"))) return
   markRevisionNotice(tree, book)
-  if (slug !== "index") return
+  if (slug !== "index") {
+    const selected = activities.filter((item) => item.chapters.includes(slug))
+    const nav = tree.children.findIndex((node) => hasClass(node, "book-pagination"))
+    if (
+      selected.length &&
+      nav >= 0 &&
+      !tree.children.some((node) => hasClass(node, "book-practice"))
+    ) {
+      tree.children.splice(nav, 0, practiceLinks(selected))
+    }
+    return
+  }
 
   const entries = book.entries.filter(
     (entry) => entry.status === "published" && entry.id !== "home",
@@ -125,6 +180,9 @@ export function presentBook(tree, slug, book = manifest) {
         element("a", { href: "#book-directory", className: ["book-browse-directory"] }, [
           text("浏览目录"),
         ]),
+        element("a", { href: "#book-practice", className: ["book-practice-jump"] }, [
+          text("动手练习"),
+        ]),
       ]),
     ]),
     element("figure", { className: ["book-home-cover"] }, [
@@ -155,6 +213,7 @@ export function presentBook(tree, slug, book = manifest) {
   tree.children = [
     element("div", { className: ["book-home"] }, [
       hero,
+      practiceLinks(activities),
       element("div", { className: ["book-home-introduction"] }, [
         ...(notice ? [notice] : []),
         ...remaining,

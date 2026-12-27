@@ -28,7 +28,8 @@
     "test:comments": "node --test plugins/book-comments/test/*.test.js",
     "test:comments:browser": "node --test plugins/book-comments/test/emoji-race.browser.mjs",
     "prebuild": "npm run prepare:comments && npm run install-plugins",
-    "test:book": "node --test scripts/*.test.mjs"
+    "test:book": "node --import tsx --test scripts/*.test.mjs plugins/book-practice/test/*.test.mjs",
+    "test:practice:browser": "node --test plugins/book-practice/test/practice.browser.mjs"
   },
   "engines": {
     "npm": ">=10.9.2",
@@ -47,6 +48,7 @@
   },
   "dependencies": {
     "@qinghe/book-comments": "file:plugins/book-comments",
+    "@qinghe/book-practice": "file:plugins/book-practice",
     "@qinghe/book-toolbar": "file:plugins/book-toolbar",
     "@clack/prompts": "^0.11.0",
     "@floating-ui/dom": "^1.7.4",

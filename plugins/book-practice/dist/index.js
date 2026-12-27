@@ -1,0 +1,50 @@
+import { build } from "esbuild"
+import { basename, join } from "node:path"
+import { writeFile } from "node:fs/promises"
+
+// Separate entry point: the book needs no app JS, and the exercise never loads analytics or comments.
+export const BookPractice = () => ({
+  name: "BookPractice",
+  async *emit({ argv }) {
+    const outdir = join(argv.output, "practice")
+    const result = await build({
+      entryPoints: ["plugins/book-practice/src/main.tsx"],
+      outdir,
+      entryNames: "[name]-[hash]",
+      target: "es2020",
+      jsx: "automatic",
+      jsxImportSource: "preact",
+      bundle: true,
+      format: "esm",
+      minify: true,
+      metafile: true,
+    })
+    const files = Object.keys(result.metafile.outputs)
+    for (const file of files) yield file
+    const asset = (ext) => "/practice/" + basename(files.find((f) => f.endsWith(ext)))
+    const page = join(outdir, "index.html")
+    await writeFile(
+      page,
+      `<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f3e9">
+  <title>动手练习｜用一家奶茶店学会股票投资</title>
+  <meta name="description" content="模拟青禾茶铺的单店经营，复算三种情景的每股价值，再打开真实年报，写下你的投资备忘录。">
+  <meta name="referrer" content="no-referrer">
+  <link rel="icon" href="/favicon.ico">
+  <link rel="stylesheet" href="${asset(".css")}">
+</head>
+<body>
+  <div id="practice"></div><noscript><p class="notice">动手练习需要 JavaScript，也可以<a href="/">返回全书目录</a>阅读正文。</p></noscript>
+  <script type="module" src="${asset(".js")}"></script>
+</body>
+</html>`,
+    )
+    yield page
+  },
+  async *partialEmit() {},
+})
+export default BookPractice

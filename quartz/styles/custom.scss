@@ -1072,3 +1072,83 @@ html body:has(.book-home) .center > article {
     padding-inline: 0;
   }
 }
+
+/* Keep practice navigation distinct from chapter links and the original reading order. */
+.center > article .book-practice {
+  display: grid;
+  margin: 32px 0 0;
+  border-block: 1px solid var(--line);
+  font: 500 15px/1.55 var(--book-sans);
+  background: rgba(58, 125, 107, 0.045);
+}
+.center > article .book-home .book-practice {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0 0 40px;
+  background: var(--paper-white);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.center > article .book-practice a.practice-link.internal {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 22px;
+  color: var(--tea-deep);
+  background: transparent;
+  text-decoration: none;
+  border-radius: 0;
+  transition: background 0.15s;
+  &:hover,
+  &:focus-visible {
+    background: #e7ede1;
+  }
+  & + a {
+    border-left: 1px solid var(--line);
+  }
+  .practice-title {
+    flex: 1;
+  }
+  .practice-number {
+    font:
+      italic 22px Georgia,
+      serif;
+    color: #966427;
+  }
+  small {
+    display: block;
+    font-size: 13px;
+    font-weight: 400;
+    margin-top: 4px;
+    color: var(--muted);
+  }
+  > :last-child {
+    font-size: 20px;
+  }
+}
+@media (max-width: 1020px) {
+  .center > article .book-home .book-practice {
+    grid-template-columns: 1fr;
+  }
+  .center > article .book-practice a.practice-link.internal {
+    padding: 14px 18px;
+    & + a {
+      border-left: 0;
+      border-top: 1px solid var(--line);
+    }
+    small {
+      margin-top: 1px;
+    }
+  }
+}
+
+@media (max-width: 440px) {
+  .book-home-actions {
+    gap: 7px;
+  }
+  .center > article .book-home .book-home-actions a.internal {
+    padding-inline: clamp(8px, 3.15vw, 14px);
+    font-size: clamp(13px, 3.55vw, 15px);
+  }
+}

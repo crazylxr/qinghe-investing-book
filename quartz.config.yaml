@@ -145,6 +145,8 @@ plugins:
     layout:
       position: beforeBody
       priority: 1
+  - source: "@qinghe/book-practice"
+    enabled: true
   - source: "@qinghe/book-comments"
     enabled: true
     options:

@@ -1,0 +1,25 @@
+{
+  "name": "@qinghe/book-practice",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "peerDependencies": {
+    "preact": "^10.0.0",
+    "esbuild": "^0.27.2"
+  },
+  "quartz": {
+    "name": "book-practice",
+    "displayName": "Book Practice",
+    "description": "Self-contained Qinghe exercises",
+    "category": [
+      "emitter"
+    ],
+    "version": "1.0.0",
+    "quartzVersion": ">=5.0.0",
+    "dependencies": [],
+    "defaultEnabled": true,
+    "defaultOptions": {}
+  }
+}

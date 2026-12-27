@@ -127,6 +127,16 @@
 - 响应式排版，适配桌面、平板和手机；
 - GitHub Pages 自动构建与发布。
 
+## 动手练习
+
+首页和相关章节末尾都可以进入练习页。
+
+- [经营模拟器](https://qinghe.taoweng.site/practice/#shop)沿用第 1、2 章的单店模型。改订单量、每单收入、原料和租金，观察全年利润、保本收入与投入后的现金。原店 63 万元现金费用按 18 万元房租及 45 万元其他费用试拆，仅作教学假设。
+- [估值计算器](https://qinghe.taoweng.site/practice/#valuation)复算附录 C 的三条 12 年经营路径。可以修改增长率、资本回报率、折现率、市场报价和预留的安全边际，从敏感性表选择一组假设，再逐年查看现金流。
+- [真实公司毕业作业](https://qinghe.taoweng.site/practice/#memo)可查阅古茗控股 2024 年报、星巴克 2025 财年年报，或使用自选公司的报告。前两份可以对照原表取数，自选公司由读者核验。填完可以复制全文、下载 Markdown 或打印为 PDF。
+
+练习页需要 JavaScript，使用独立的站内资源，不加载统计或评论脚本。备忘录仅在当前浏览器自动保存，两个指定案例与一份自选公司草稿分别存储。换设备或清除网站数据前请先下载。切换练习会保留本页试算值，刷新后模拟器和估值计算器恢复默认设置。
+
 ## 一句话推荐
 
 如果你觉得这本书对朋友有帮助，可以直接转发在线地址：
@@ -161,6 +171,7 @@
 │   ├── conclusion.md         # 结语
 │   ├── appendix-a.md ...     # 附录 A—E
 │   └── assets/               # 正文实际引用的公开插图
+├── plugins/book-practice/    # 经营、估值和备忘录，构建为 /practice/ 独立页
 ├── plugins/book-toolbar/     # 书籍导航、进度与移动端工具栏
 ├── quartz/                   # Quartz 5 核心与站点样式
 ├── quartz.config.yaml        # 站点、插件、SEO 与主题配置
@@ -249,6 +260,19 @@ git diff -- content book.manifest.json
 - 停用时将该插件的 `enabled` 改为 `false`，数据库留言仍然保留。升级 Twikoo 前，需要重新验证 Vue 实例清理与快速切章行为。
 
 本地开发和生产环境连接的是同一套评论服务，评论链接固定使用正式章节网址。自动验证只读取评论；真实留言、回复与通知请手动验收，尤其确认通知链接指向实际章节网址。以后添加“最新评论”时，需按书站的章节评论标识筛选，避免汇总博客的留言。
+
+## 练习页开发与验证
+
+练习页由本地 Quartz 插件 `@qinghe/book-practice` 在构建时生成。入口位于 `plugins/book-practice/src/main.tsx`，书中链接由 `plugins/book-toolbar/dist/presentation.js` 注入。更新正文快照时无须另行维护练习页。修改练习源码后请重新构建。
+
+```bash
+npm run test:book
+npm run build
+npm run validate:book
+npm run test:practice:browser
+```
+
+计算测试对照附录 C 的逐年表和 42 格敏感性表。浏览器测试使用 Chrome 和本地静态服务器，覆盖章节入口、参数调整、本地草稿、导出及本地存储不可用的情形。更新年报时需一起检查年份、币种、单位、表名、页码及取数测试。
 
 ## 部署
 
